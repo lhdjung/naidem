@@ -41,14 +41,11 @@
 #' # so the `NA` cannot be tolerated:
 #' median_count_tolerable(c(8, 9, NA))
 
-
 # x <- c(1, 7, 7, 7, 7, NA)
 # x <- c(6, 7, 7, 7, 7, NA)
 # x <- c(8, 8, 9, 9, NA, NA, NA)
 
-
 median_count_tolerable <- function(x, needs_prep = TRUE) {
-
   # When `median_count_tolerable()` is used as a helper, the calling function
   # will likely remove `NA`s from `x` and then sort `x`. Redundantly doing so
   # again here would be inefficient. The optional `needs_prep` argument allows
@@ -130,30 +127,31 @@ median_count_tolerable <- function(x, needs_prep = TRUE) {
   )
 
   # Calculate the maximal number of `NA`s that can be tolerated -- i.e., that
-  # don't need to be ignored -- when attempting to determine the median:
-
-  # NEW CONJECTURE: For even values of `n_known`, the correct solution is
-  # `min(steps_left, steps_right) * 2L + 1L` -- or without `+ 1L` if the
-  # `half_*` indices themselves count as central steps? Or just `min(...) + 1L`?
-  # Or perhaps it is `n_stable - 1L`, where  `n_stable` is the length of the
-  # stable region (i.e., the subarray of contiguous values that include the
-  # central value and are equal to it)?
-
-  # - 1, 1, 1, 2
-  # - 1, 1, 1, 1
-  # - 1, 1, 1, 1, 2, 2
-  # - 1, 2, 2, 3
-  # - 1, 1, 2, 2, 3, 3
-
-  # Note that (1, 2) and (1, 2, 3, 4) do NOT count -- the two central indices
-  # are unequal, so they would have been filtered out earlier!
-
+  # don't need to be ignored -- when attempting to determine the median.
+  #
+  # Write `t` for `min(steps_left, steps_right)` and `k` for the number of
+  # missing values. The median is determinate exactly if the central index or
+  # indices of the full vector, offset by `k`, still land on a value equal to
+  # the central one. Going through the parities:
+  #
+  # -- `n_known` odd, central index `c`:
+  #    * `k = 2j`   (full length odd):  needs `j <= t`      ->  `k <= 2t`
+  #    * `k = 2j+1` (full length even): needs `j + 1 <= t`  ->  `k <= 2t - 1`
+  #    Maximum: `2t`.
+  # -- `n_known` even, central indices `c1` and `c2` (equal, or the function
+  #    would have returned `0L` above):
+  #    * `k = 2j+1` (full length odd):  needs `j <= t`      ->  `k <= 2t + 1`
+  #    * `k = 2j`   (full length even): needs `j <= t`      ->  `k <= 2t`
+  #    Maximum: `2t + 1`.
+  #
+  # In both cases every `k` below the maximum is tolerable as well, so the
+  # return value is a threshold and not just a maximum. This is what allows
+  # `median_table()` to subtract it from the number of missing values.
   if (n_known_is_even) {
     min(steps_left, steps_right) * 2L + 1L
   } else {
     min(steps_left, steps_right) * 2L
   }
-
 }
 
 

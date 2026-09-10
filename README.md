@@ -4,15 +4,18 @@
 # Median with missing values analysis
 
 <!-- badges: start -->
+
 <!-- badges: end -->
+
 <!-- -->
 
 The goal of naidem is to compute the median in a way that handles
 missing values properly: checking whether `NA`s render the median
 unknown and quantifying uncertainty arising from them. It contains:
 
-- `median2()` as a drop-in replacement for `median()`. It returns `NA`
-  if and only if the median can’t be determined from the data.
+- `median2()` as a drop-in replacement for `median()`. It only returns
+  `NA` if the median can’t be determined from the data, rather than
+  whenever a value is missing.
 - `median_table()` to quantify uncertainty around a median estimate. It
   only ignores as many `NA`s as needed, not simply all of them. The
   output includes the lower and upper bounds of the median, how many
@@ -86,7 +89,7 @@ Visualize the lower and upper bounds of the median estimate using
 median_plot_errorbar(df1)
 ```
 
-<img src="man/figures/README-unnamed-chunk-7-1.png" width="75%" />
+<img src="man/figures/README-unnamed-chunk-7-1.png" alt="" width="75%" />
 
 The precise value of `alpha` is unknown, but it is bound to fall between
 the bars. Since the median of `beta` is known, its bars are not
@@ -103,7 +106,7 @@ Make it apparent with `median_plot_col()`:
 median_plot_col(df1)
 ```
 
-<img src="man/figures/README-unnamed-chunk-8-1.png" width="75%" />
+<img src="man/figures/README-unnamed-chunk-8-1.png" alt="" width="75%" />
 
 ## About this package
 

@@ -1,4 +1,3 @@
-
 # Example vectors ---------------------------------------------------------
 
 x12 <- c(7, 7, 7, 8, 9, 9, NA, NA)
@@ -87,7 +86,10 @@ test_that("non-numeric input is not an error with non-default `even`", {
 })
 
 test_that("`median_bounds()` works correctly with non-numeric input with `NA`s", {
-  expect_equal(median_bounds(c("a", "b", "c", rep(NA, 2)), even = "low"), c("a", "c"))
+  expect_equal(
+    median_bounds(c("a", "b", "c", rep(NA, 2)), even = "low"),
+    c("a", "c")
+  )
   expect_equal(median_bounds(c(factor(1:5), NA), even = "low"), c(2, 3))
   expect_equal(median_bounds(c(factor(1:5), NA), even = "high"), c(3, 4))
   expect_equal(
@@ -97,3 +99,33 @@ test_that("`median_bounds()` works correctly with non-numeric input with `NA`s",
 })
 
 
+# `na.rm.amount` used to be passed on to `median2()` only after every missing
+# value had already been removed from the vector, so it had no effect at all.
+test_that("`median_bounds()` narrows the bounds by `na.rm.amount`", {
+  expect_equal(median_bounds(c(1, 2, 3, NA, NA)), c(1, 3))
+  expect_equal(median_bounds(c(1, 2, 3, NA, NA), na.rm.amount = 1), c(1.5, 2.5))
+  expect_equal(median_bounds(c(1, 2, 3, NA, NA), na.rm.amount = 2), c(2, 2))
+  # More than there are missing values: the same as removing all of them.
+  expect_equal(median_bounds(c(1, 2, 3, NA, NA), na.rm.amount = 5), c(2, 2))
+  expect_equal(median_bounds(c(1, 2, 3, NA), na.rm.amount = 1), c(2, 2))
+  expect_error(median_bounds(c(1, 2, 3, NA), na.rm.amount = -1))
+})
+
+# `median_bounds()` has to agree with `median2()` about which distributions have
+# a determinate median, or `median_table()` could report a certain estimate
+# together with an interval around it.
+test_that("`median_bounds()` returns two equal values iff `median2()` is sure", {
+  x_list <- list(
+    c(1, 1, 1, NA),
+    c(1, 2, 3, NA),
+    c(7, 7, 8, 9, NA),
+    c(0, 1, 1, 1, NA),
+    c(Inf, Inf, Inf, NA),
+    c(1, 1 + 1e-9, 1 + 2e-9, NA),
+    c(3, 4, 4, 5, NA, NA)
+  )
+  for (x in x_list) {
+    bounds <- median_bounds(x)
+    expect_equal(bounds[1L] == bounds[2L], !is.na(median2(x)))
+  }
+})

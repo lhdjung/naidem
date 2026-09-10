@@ -30,9 +30,12 @@
 #'   - `estimate`: the medians of `x` elements, ignoring as many `NA`s as
 #'   necessary.
 #'   - `certainty`: `TRUE` if the corresponding estimate is certain to be the
-#'   true median, and `FALSE` if this is unclear due to missing values.
+#'   true median, and `FALSE` if this is unclear due to missing values. It is
+#'   also `FALSE` for an empty `x` element, which has no median at all.
 #'   - `lower`, `upper`: Bounds of the median. Equal if `certainty` is `TRUE`
-#'   because in that case, the precise value is known.
+#'   because in that case, the precise value is known. `NA` if the missing
+#'   values are too numerous for the data to confine the median to any range;
+#'   see [`median_bounds()`].
 #'   - `na_ignored`: the number of missing values that had to be ignored to
 #'   arrive at the estimate.
 #'   - `na_total`: the total number of missing values.
@@ -62,9 +65,7 @@
 #' # Data frames are allowed:
 #' median_table(iris[1:4])
 
-
 median_table <- function(x, even = c("mean", "low", "high"), ...) {
-
   # Check that `x` is a list, because the point of this function is to find
   # estimates for the median of each element of `x`:
   if (!is.list(x)) {
@@ -74,29 +75,41 @@ median_table <- function(x, even = c("mean", "low", "high"), ...) {
   # Error if `x` contains both numeric and non-numeric vectors:
   check_types_consistent(x)
 
-  # Initialize the two most important output vectors. They will be columns of
-  # the output data frame. Note that `estimate` is integer in case all values
-  # that will be assigned to its elements are integers (i.e., none is a double,
-  # which would coerce any integer elements):
+  # Initialize the output vectors. They will be columns of the output data
+  # frame. The three that hold median values are lists rather than atomic
+  # vectors: assigning a "Date" or a factor into a pre-allocated atomic vector
+  # would silently strip its class and leave the raw integer codes behind, so
+  # the values are collected first and combined by `combine_median_column()`
+  # afterwards.
   nx <- length(x)
-  estimate <- integer(nx)
-
-  # These others will also be output columns. At present, they should be integer
-  # vectors just like `estimate`, so they can be initialized like this:
+  estimate <- vector("list", nx)
   lower <- estimate
   upper <- estimate
-  na_ignored <- estimate
-  na_total <- estimate
-  sum_total <- estimate
+
+  # These are plain counts, so they can be integer vectors from the start:
+  na_ignored <- integer(nx)
+  na_total <- integer(nx)
+  sum_total <- integer(nx)
 
   # Loop through the `x` elements, estimating the median of each and checking
   # how many `NA`s need to be ignored to do so:
   for (i in seq_len(nx)) {
-
     n_current <- length(x[[i]])
-    x_known_current <- sort(x[[i]], na.last = NA)  # equivalent to indexing `[!is.na(x[[i]])]`
+    x_known_current <- sort(x[[i]], na.last = NA) # equivalent to indexing `[!is.na(x[[i]])]`
     nna_current <- n_current - length(x_known_current)
     sum_total[[i]] <- n_current
+
+    # An empty element has no median at all. Record a missing value for it
+    # instead of failing, which is what `median2()` on a zero-length vector
+    # would otherwise lead to here. `NULL` cannot be subset for a typed `NA`, so
+    # it gets a bare one.
+    if (n_current == 0L) {
+      na_current <- if (is.null(x[[i]])) NA else x[[i]][NA_integer_]
+      estimate[[i]] <- na_current
+      lower[[i]] <- na_current
+      upper[[i]] <- na_current
+      next
+    }
 
     estimate[[i]] <- median2(x = x_known_current, even = even, ...)
 
@@ -118,18 +131,27 @@ median_table <- function(x, even = c("mean", "low", "high"), ...) {
     upper[[i]] <- range_current[2L]
   }
 
-  # As a purely mechanical consequence of the `na_ignored` integer vector,
+  # Combine the collected values into atomic columns, preserving their class:
+  estimate <- combine_median_column(estimate)
+  lower <- combine_median_column(lower)
+  upper <- combine_median_column(upper)
+
   # `certainty` marks those cases where no `NA`s needed to be ignored to compute
-  # an estimate; and thus, where there is a known and determinate median:
-  certainty <- na_ignored == 0L
+  # an estimate; and thus, where there is a known and determinate median. This
+  # is a mechanical consequence of `na_ignored`, except that an empty `x`
+  # element has nothing to ignore and yet no median either -- it must not be
+  # counted as certain.
+  certainty <- na_ignored == 0L & !is.na(estimate)
 
   # Compute the rates of ignored `NA`s from all `NA`s and from all values:
-  rate_ignored_na  <- na_ignored / na_total
+  rate_ignored_na <- na_ignored / na_total
   rate_ignored_sum <- na_ignored / sum_total
 
-  # This can turn up as `NaN` because of division by zero, but that still means
-  # no `NA`s had to be ignored.
+  # Either of these can turn up as `NaN` because of division by zero -- no
+  # missing values at all, or no values at all -- but that still means no `NA`s
+  # had to be ignored.
   rate_ignored_na[is.nan(rate_ignored_na)] <- 0
+  rate_ignored_sum[is.nan(rate_ignored_sum)] <- 0
 
   # Record any names of `x` elements. If there are none, just empty strings.
   term <- names(x)
@@ -156,6 +178,4 @@ median_table <- function(x, even = c("mean", "low", "high"), ...) {
     nrow = nx,
     class = "median_table"
   )
-
 }
-

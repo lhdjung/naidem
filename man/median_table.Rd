@@ -22,9 +22,12 @@ Data frame with these columns:
 \item \code{estimate}: the medians of \code{x} elements, ignoring as many \code{NA}s as
 necessary.
 \item \code{certainty}: \code{TRUE} if the corresponding estimate is certain to be the
-true median, and \code{FALSE} if this is unclear due to missing values.
+true median, and \code{FALSE} if this is unclear due to missing values. It is
+also \code{FALSE} for an empty \code{x} element, which has no median at all.
 \item \code{lower}, \code{upper}: Bounds of the median. Equal if \code{certainty} is \code{TRUE}
-because in that case, the precise value is known.
+because in that case, the precise value is known. \code{NA} if the missing
+values are too numerous for the data to confine the median to any range;
+see \code{\link[=median_bounds]{median_bounds()}}.
 \item \code{na_ignored}: the number of missing values that had to be ignored to
 arrive at the estimate.
 \item \code{na_total}: the total number of missing values.

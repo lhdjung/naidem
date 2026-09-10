@@ -1,3 +1,50 @@
 # naidem 0.1.0.9000
 
 * Currently under development.
+
+## Bug fixes
+
+* `median2()` no longer returns `NA` for distributions of infinite values with a
+determinate median, such as `c(Inf, Inf, Inf, NA)`. The comparison behind the
+algorithm went through `Inf - Inf`, which is `NaN`. This also fixes an error in
+`median_count_tolerable()` and `median_table()` for an even number of infinite
+values.
+
+* Numeric values are now compared with a tolerance that grows with their
+magnitude. A fixed absolute tolerance stopped catching floating-point
+representation error somewhere above `1e8`, so mathematically equal values of a
+large magnitude were treated as different.
+
+* `median_bounds()` now applies `na.rm.amount` to its input, which narrows the
+bounds. The argument was previously passed on to `median2()` only after all
+missing values had been removed from the vector, so it had no effect at all.
+
+* `median_bounds()` now agrees with `median2()` about which distributions have a
+determinate median in all cases. As a result, `median_table()` can no longer
+report `certainty = TRUE` alongside a `lower` value that differs from `upper`.
+
+* `median_table()` no longer strips the class of its `estimate`, `lower`, and
+`upper` columns. Dates and factors came out as the raw integers underneath them.
+
+* `median_table()` no longer reports `certainty = TRUE` for an empty element,
+which has no median at all, and no longer fails on `NULL` elements. Its
+`rate_ignored_sum` column is `0` instead of `NaN` for empty elements.
+
+## Documentation
+
+* The *Proving the algorithm* vignette had two errors, both in steps whose
+conclusions still hold: the even-length step 4 stated that the missing values
+outnumber the known ones, where they can also be equal in number, and the median
+of the known values was defined by the odd-length index formula alone, although
+that vector can have an even length. The proof that the two central values are
+equal in step 6 was also replaced by a shorter and more direct one.
+
+* The *Implementing the algorithm* vignette has a new *Floating-point
+comparison* section. It documents what the tolerance can and cannot do, and
+corrects the claim that integers were compared with `==`.
+
+* `?median2` now states that `even` is conservative when values are missing: it
+asks whether the median proper is determined, so `even = "low"` and
+`even = "high"` may return `NA` where the requested central value alone is
+determined. It also notes that `na.rm.from` cannot change the result, because
+the median depends on how many values are missing and not on where they are.

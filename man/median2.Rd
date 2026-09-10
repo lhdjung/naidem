@@ -35,13 +35,17 @@ specified number of missing values. Default is \code{0}.}
 
 \item{na.rm.from}{String. If \code{na.rm.amount} is used, from which position in
 \code{x} should missing values be removed? Options are \code{"first"}, \code{"last"}, and
-\code{"random"}. Default is \code{"first"}.}
+\code{"random"}. Default is \code{"first"}. Note that this cannot change the value
+\code{median2()} returns, because the median only depends on how many values
+are missing, not on where they are. The argument exists for consistency
+with the interface of the sibling package moder.}
 
 \item{even}{String. What to return if \code{x} has an even length and contains no
 missing values (or they were removed). The default, \code{"mean"}, averages the
 two central values of the sorted vector, \code{"low"} returns the lower central
 value, and \code{"high"} returns the higher one. Note that \code{"mean"} is only
-allowed if \code{x} is numeric.}
+allowed if \code{x} is numeric. If \code{x} does contain missing values, this
+argument makes no difference: see details.}
 
 \item{...}{Optional further arguments for methods. Not used in the default
 method.}
@@ -78,6 +82,23 @@ If a new method is necessary, please make sure it deals with missing values
 like the default method does. See
 \href{https://lhdjung.github.io/naidem/articles/algorithm.html}{\emph{Implementing
 the algorithm}} for further details.
+
+Two points about the missing-value case are worth knowing:
+\itemize{
+\item \code{even} makes no difference there. Whenever the median of a vector with
+missing values can be determined at all, the two central values of the
+sorted vector are equal, so averaging them, taking the lower one, and
+taking the higher one all give the same result. The flip side is that
+\code{median2()} is conservative under \code{even = "low"} and \code{even = "high"}: it
+asks whether the median proper is determined, so it may return \code{NA} where
+the requested central value alone is in fact determined, as in
+\code{median2(c(1, 1, 2, NA), even = "low")}. It never returns a wrong value.
+\item Numeric values are compared with a tolerance, so that artifacts of
+floating-point arithmetic, such as \code{0.1 + 0.2 != 0.3}, do not make a
+determinate median look uncertain. As a consequence, values that differ by
+less than that tolerance count as equal even if they genuinely differ. See
+the vignette linked above for details.
+}
 }
 \examples{
 # If no values are missing,

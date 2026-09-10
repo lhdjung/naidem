@@ -7,10 +7,13 @@
 #'   It is used within [`median_table()`] to compute the `lower` and `upper`
 #'   columns.
 #'
-#' @param x Numeric or similar. Vector to search for its possible medians.
 #' @param x Vector that can be ordered using [`sort()`]. It will be searched for
 #'   its possible medians.
-#' @param na.rm.amount,even Passed on to [`median2()`].
+#' @param na.rm.amount Numeric. Number of missing values to ignore before the
+#'   bounds are computed, as in [`median2()`]. Default is `0`. Note that this is
+#'   applied to `x` itself, so it narrows the bounds; it is not merely passed
+#'   through.
+#' @param even Passed on to [`median2()`].
 #' @param nna Integer. Ignore unless the function is used as a helper. It is
 #'   like `needs_prep` in [`median_count_tolerable()`] except it can submit the
 #'   number of missing values.
@@ -56,13 +59,12 @@
 #' # Too many missing values, so there is no finite range:
 #' median_bounds(c(7, 7, 8, 9, NA, NA, NA, NA))
 
-
 median_bounds <- function(
-    x,
-    na.rm.amount = 0,
-    even = c("mean", "low", "high"),
-    nna = NULL
-  ) {
+  x,
+  na.rm.amount = 0,
+  even = c("mean", "low", "high"),
+  nna = NULL
+) {
   UseMethod("median_bounds")
 }
 
@@ -71,11 +73,11 @@ median_bounds <- function(
 #' @export
 
 median_bounds.default <- function(
-    x,
-    na.rm.amount = 0,
-    even = c("mean", "low", "high"),
-    nna = NULL
-  ) {
+  x,
+  na.rm.amount = 0,
+  even = c("mean", "low", "high"),
+  nna = NULL
+) {
   # As in `median2.default()`:
   even <- match.arg(even)
   x_is_numeric <- is.numeric(x)
@@ -85,6 +87,22 @@ median_bounds.default <- function(
   # arguments would silently pass through without reaching a `median2()` call.
   if (!x_is_numeric && even == "mean") {
     error_non_numeric_mean(x)
+  }
+  # The user may choose to ignore any number of missing values, as in
+  # `median2()`. This has to happen before `nna` is determined, or else the
+  # argument would not narrow the bounds at all: the two `median2()` calls at
+  # the bottom operate on vectors from which every `NA` has already been
+  # removed, so passing it on to them alone would have no effect whatsoever.
+  if (na.rm.amount != 0) {
+    if (is.null(nna)) {
+      x <- decrease_na_amount(x, na.rm = FALSE, na.rm.amount = na.rm.amount)
+      n <- length(x)
+    } else {
+      # `x` has no missing values here, so only the count can be decreased.
+      # `decrease_na_amount()` is still called for its input checks.
+      decrease_na_amount(NA, na.rm = FALSE, na.rm.amount = na.rm.amount)
+      nna <- max(0L, nna - as.integer(na.rm.amount))
+    }
   }
   # The `nna` argument here follows the same basic idea as `needs_prep` in
   # `median_count_tolerable()`. However, it is integer instead of logical; and
@@ -118,18 +136,31 @@ median_bounds.default <- function(
     }
     return(rep(x[NA_integer_], 2))
   }
+  # If the median can be determined despite the missing values, it has no range:
+  # both bounds are equal to it. In exact arithmetic, the two `median2()` calls
+  # below would return that same value anyway, but they compare the *bounds*
+  # while `median2()` compares the central values. Where those two comparisons
+  # disagree -- which the tolerance in `near_or_equal()` makes possible -- this
+  # function has to follow `median2()`, or else `median_table()` could report a
+  # certain median together with an interval around it.
+  if (isTRUE(all(near_or_equal(x[half - nna], x[half])))) {
+    out <- x[half[1L]]
+    if (x_is_numeric) {
+      out <- as.numeric(out)
+    }
+    return(rep(out, times = 2L))
+  }
   # Compute the bounds by checking what the median would be if all `NA`s were
-  # positioned at the start or the end of `x`.
+  # positioned at the start or the end of `x`. Note that `na.rm.amount` was
+  # already applied to `x` above, so it must not be passed on here as well.
   bound_lower <- median2(
     x = c(rep(x[[1L]], times = nna), x),
     na.rm = FALSE,
-    na.rm.amount = na.rm.amount,
     even = even
   )
   bound_upper <- median2(
     x = c(x, rep(x[[length(x)]], times = nna)),
     na.rm = FALSE,
-    na.rm.amount = na.rm.amount,
     even = even
   )
   # Return the bounds:

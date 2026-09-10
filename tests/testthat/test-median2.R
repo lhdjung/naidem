@@ -1,4 +1,3 @@
-
 test_that("the default method returns non-`NA` values when it should", {
   expect_equal(median2(x1), 1)
   expect_equal(median2(x2), 1)
@@ -9,9 +8,9 @@ test_that("the default method returns non-`NA` values when it should", {
 })
 
 test_that("the default method returns `NA` when it should", {
-  expect_equal(median2(x3 ), NA_real_)
-  expect_equal(median2(x7 ), NA_real_)
-  expect_equal(median2(x9 ), NA_real_)
+  expect_equal(median2(x3), NA_real_)
+  expect_equal(median2(x7), NA_real_)
+  expect_equal(median2(x9), NA_real_)
   expect_equal(median2(x10), NA_real_)
   expect_equal(median2(x11), NA_real_)
 })
@@ -30,9 +29,9 @@ test_that("the return type is double for non-`NA` vectors", {
 })
 
 test_that("`na.rm.amount` can make the default method return non-`NA` values", {
-  expect_equal(median2(x3 , na.rm.amount = 1), 1.5)
-  expect_equal(median2(x7 , na.rm.amount = 1), 1)
-  expect_equal(median2(x9 , na.rm.amount = 1), 6.1)
+  expect_equal(median2(x3, na.rm.amount = 1), 1.5)
+  expect_equal(median2(x7, na.rm.amount = 1), 1)
+  expect_equal(median2(x9, na.rm.amount = 1), 6.1)
   expect_equal(median2(x10, na.rm.amount = 4), 6.3)
   expect_equal(median2(x11, na.rm.amount = 1), 7)
 })
@@ -73,3 +72,27 @@ test_that("non-numeric input leads to correct output", {
   )
 })
 
+
+# Infinities are values like any other as far as the median is concerned. They
+# used to make `median2()` return `NA` because the comparison went through `Inf
+# - Inf`, which is `NaN`.
+test_that("`median2()` determines the median of infinite values", {
+  expect_equal(median2(c(Inf, Inf, Inf, NA)), Inf)
+  expect_equal(median2(c(Inf, Inf, NA)), Inf)
+  expect_equal(median2(c(-Inf, -Inf, -Inf, NA)), -Inf)
+  expect_equal(median2(c(1, Inf, Inf, Inf, NA)), Inf)
+  expect_equal(median2(c(Inf, Inf, Inf, Inf)), Inf)
+  # Still unknown, as it should be:
+  expect_equal(median2(c(-Inf, Inf, NA)), NA_real_)
+  expect_equal(median2(c(1, 2, Inf, NA)), NA_real_)
+})
+
+# A fixed absolute tolerance stops catching representation error somewhere above
+# 1e8, so mathematically equal values of a large magnitude looked unequal.
+test_that("`median2()` compares large values with a scaled tolerance", {
+  expect_equal(median2(c(1e12 * (0.1 + 0.2), 1e12 * 0.3, 1e12 * 0.3, NA)), 3e11)
+  expect_equal(median2(c(1e9 * (0.1 + 0.2), 1e9 * 0.3, 1e9 * 0.3, NA)), 3e8)
+  # Values that really do differ are still kept apart:
+  expect_equal(median2(c(1e12, 1e12 + 1000, 1e12 + 2000, NA)), NA_real_)
+  expect_equal(median2(c(1e9, 1e9 + 1, 1e9 + 2, NA)), NA_real_)
+})

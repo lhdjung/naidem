@@ -14,7 +14,12 @@ median_bounds(x, na.rm.amount = 0, even = c("mean", "low", "high"), nna = NULL)
 \item{x}{Vector that can be ordered using \code{\link[=sort]{sort()}}. It will be searched for
 its possible medians.}
 
-\item{na.rm.amount, even}{Passed on to \code{\link[=median2]{median2()}}.}
+\item{na.rm.amount}{Numeric. Number of missing values to ignore before the
+bounds are computed, as in \code{\link[=median2]{median2()}}. Default is \code{0}. Note that this is
+applied to \code{x} itself, so it narrows the bounds; it is not merely passed
+through.}
+
+\item{even}{Passed on to \code{\link[=median2]{median2()}}.}
 
 \item{nna}{Integer. Ignore unless the function is used as a helper. It is
 like \code{needs_prep} in \code{\link[=median_count_tolerable]{median_count_tolerable()}} except it can submit the

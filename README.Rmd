@@ -33,7 +33,7 @@ ggplot2::theme_set(ggplot2::theme_minimal(base_size = 12))
 
 The goal of naidem is to compute the median in a way that handles missing values properly: checking whether `NA`s render the median unknown and quantifying uncertainty arising from them. It contains:
 
--   `median2()` as a drop-in replacement for `median()`. It returns `NA` if and only if the median can't be determined from the data.
+-   `median2()` as a drop-in replacement for `median()`. It only returns `NA` if the median can't be determined from the data, rather than whenever a value is missing.
 -   `median_table()` to quantify uncertainty around a median estimate. It only ignores as many `NA`s as needed, not simply all of them. The output includes the lower and upper bounds of the median, how many `NA`s had to be ignored, etc.
 -   `median_plot_errorbar()` and other follow-up visualizations.
 

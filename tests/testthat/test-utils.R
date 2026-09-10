@@ -1,0 +1,58 @@
+# `near_or_equal()` ------------------------------------------------------
+
+test_that("`near_or_equal()` disregards floating-point artifacts", {
+  expect_true(near_or_equal(0.1 + 0.2, 0.3))
+  expect_true(near_or_equal(1 / 3 * 3, 1))
+  expect_true(all(near_or_equal(c(0.1 + 0.2, 0.7 + 0.1), c(0.3, 0.8))))
+})
+
+test_that("`near_or_equal()` still tells genuinely different values apart", {
+  expect_false(near_or_equal(1, 2))
+  expect_false(near_or_equal(0.3, 0.3001))
+  expect_false(near_or_equal(1e9, 1e9 + 1))
+  expect_false(near_or_equal(1e12, 1e12 + 1000))
+})
+
+# Without a magnitude-proportional component, the representation error of large
+# numbers exceeds a fixed absolute tolerance, and mathematically equal values
+# would be reported as unequal.
+test_that("`near_or_equal()` scales its tolerance with the magnitude", {
+  expect_true(near_or_equal(1e9 * (0.1 + 0.2), 1e9 * 0.3))
+  expect_true(near_or_equal(1e12 * (0.1 + 0.2), 1e12 * 0.3))
+  expect_true(near_or_equal(1e15 * (0.1 + 0.2), 1e15 * 0.3))
+})
+
+# `Inf - Inf` is `NaN`, so a purely difference-based comparison would return
+# `NA` here and make a determinate median look uncertain.
+test_that("`near_or_equal()` handles infinities without returning `NA`", {
+  expect_true(near_or_equal(Inf, Inf))
+  expect_true(near_or_equal(-Inf, -Inf))
+  expect_false(near_or_equal(Inf, -Inf))
+  expect_false(near_or_equal(Inf, 1))
+  expect_false(near_or_equal(1, -Inf))
+  expect_false(anyNA(near_or_equal(c(Inf, -Inf, 1), c(Inf, -Inf, 1))))
+})
+
+test_that("`near_or_equal()` compares non-numeric data with `==`", {
+  expect_true(near_or_equal("a", "a"))
+  expect_false(near_or_equal("a", "b"))
+  expect_true(near_or_equal(TRUE, TRUE))
+})
+
+
+# `combine_median_column()` ----------------------------------------------
+
+test_that("`combine_median_column()` preserves classes", {
+  dates <- as.Date(c("2020-01-01", "2020-01-05"))
+  expect_s3_class(combine_median_column(list(dates[1], dates[2])), "Date")
+  expect_s3_class(
+    combine_median_column(list(factor("a"), factor("b"))),
+    "factor"
+  )
+  expect_type(combine_median_column(list(1, 2)), "double")
+  expect_type(combine_median_column(list("a", "b")), "character")
+})
+
+test_that("`combine_median_column()` returns a zero-length vector for no input", {
+  expect_length(combine_median_column(list()), 0L)
+})

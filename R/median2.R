@@ -22,12 +22,16 @@
 #'   specified number of missing values. Default is `0`.
 #' @param na.rm.from String. If `na.rm.amount` is used, from which position in
 #'   `x` should missing values be removed? Options are `"first"`, `"last"`, and
-#'   `"random"`. Default is `"first"`.
+#'   `"random"`. Default is `"first"`. Note that this cannot change the value
+#'   `median2()` returns, because the median only depends on how many values
+#'   are missing, not on where they are. The argument exists for consistency
+#'   with the interface of the sibling package moder.
 #' @param even String. What to return if `x` has an even length and contains no
 #'   missing values (or they were removed). The default, `"mean"`, averages the
 #'   two central values of the sorted vector, `"low"` returns the lower central
 #'   value, and `"high"` returns the higher one. Note that `"mean"` is only
-#'   allowed if `x` is numeric.
+#'   allowed if `x` is numeric. If `x` does contain missing values, this
+#'   argument makes no difference: see details.
 #' @param ... Optional further arguments for methods. Not used in the default
 #'   method.
 #'
@@ -40,6 +44,22 @@
 #'   like the default method does. See
 #'   \href{https://lhdjung.github.io/naidem/articles/algorithm.html}{*Implementing
 #'   the algorithm*} for further details.
+#'
+#'   ## Missing-value case
+#'
+#'   - `even` makes no difference there. Whenever the median of a vector with
+#'   missing values can be determined at all, the two central values of the
+#'   sorted vector are equal, so averaging them, taking the lower one, and
+#'   taking the higher one all give the same result. The flip side is that
+#'   `median2()` is conservative under `even = "low"` and `even = "high"`: it
+#'   asks whether the median proper is determined, so it may return `NA` where
+#'   the requested central value alone is in fact determined, as in
+#'   `median2(c(1, 1, 2, NA), even = "low")`. It never returns a wrong value.
+#'   - Numeric values are compared with a tolerance, so that artifacts of
+#'   floating-point arithmetic, such as `0.1 + 0.2 != 0.3`, do not make a
+#'   determinate median look uncertain. As a consequence, values that differ by
+#'   less than that tolerance count as equal even if they genuinely differ. See
+#'   the vignette linked above for details.
 
 #' @return Length-1 vector of type double if the input is numeric, and the same
 #'   type as `x` otherwise. This is tested by [`is.numeric()`], so factors and
@@ -70,13 +90,13 @@
 #' median2(c(0, 1, 2, 3, NA))
 
 median2 <- function(
-    x,
-    na.rm = FALSE,
-    na.rm.amount = 0,
-    na.rm.from = c("first", "last", "random"),
-    even = c("mean", "low", "high"),
-    ...
-  ) {
+  x,
+  na.rm = FALSE,
+  na.rm.amount = 0,
+  na.rm.from = c("first", "last", "random"),
+  even = c("mean", "low", "high"),
+  ...
+) {
   UseMethod("median2")
 }
 
@@ -87,18 +107,19 @@ median2 <- function(
 #' @export
 
 median2.default <- function(
-    x,
-    na.rm = FALSE,
-    na.rm.amount = 0,
-    na.rm.from = c("first", "last", "random"),
-    even = c("mean", "low", "high"),
-    ...
-  ) {
+  x,
+  na.rm = FALSE,
+  na.rm.amount = 0,
+  na.rm.from = c("first", "last", "random"),
+  even = c("mean", "low", "high"),
+  ...
+) {
   na.rm.from <- match.arg(na.rm.from)
   even <- match.arg(even)
   x_is_numeric <- is.numeric(x)
-  if (is.data.frame(x))
+  if (is.data.frame(x)) {
     stop("need numeric data or similar")
+  }
   # Prevent even-length problems
   if (!x_is_numeric && even == "mean") {
     error_non_numeric_mean(x)
@@ -108,12 +129,13 @@ median2.default <- function(
   if (na.rm.amount != 0) {
     x <- decrease_na_amount(x, na.rm, na.rm.amount, na.rm.from)
   }
-  if (length(names(x)))
+  if (length(names(x))) {
     names(x) <- NULL
-  if (na.rm)
+  }
+  if (na.rm) {
     x <- x[!is.na(x)]
-  ### START of key part
-  else if (anyNA(x)) {
+  } else if (anyNA(x)) {
+    ### START of key part
     # Using an `n` variable for consistency with the older code at the bottom:
     n <- length(x)
     x <- sort(x[!is.na(x)])
@@ -157,8 +179,8 @@ median2.default <- function(
     }
     return(x[NA_integer_])
   }
-  half <- (n + 1L)%/%2L
-  out <- if (n%%2L == 1L) {
+  half <- (n + 1L) %/% 2L
+  out <- if (n %% 2L == 1L) {
     sort(x, partial = half)[half]
   } else {
     # In keeping with the original base R code, `x` is reduced
@@ -167,7 +189,7 @@ median2.default <- function(
     switch(
       even,
       "mean" = mean(x),
-      "low"  = x[1L],
+      "low" = x[1L],
       "high" = x[2L]
     )
   }
@@ -177,4 +199,3 @@ median2.default <- function(
     out
   }
 }
-

@@ -1,4 +1,3 @@
-
 # Adapted with modifications from the examples of the `?integer` documentation.
 # For each element of `x`, this vectorized helper checks whether it is
 # *conceptually* an integer (but not necessarily by object type). If `x` is not
@@ -51,8 +50,8 @@ decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
   # Target the indices of those missings that should be ignored:
   na_indices_ignored <- switch(
     na.rm.from,
-    "first"  = utils::head(na_indices, na.rm.amount),
-    "last"   = utils::tail(na_indices, na.rm.amount),
+    "first" = utils::head(na_indices, na.rm.amount),
+    "last" = utils::tail(na_indices, na.rm.amount),
     "random" = sample(na_indices, na.rm.amount)
   )
   # If no `NA`s are to be ignored, `x` should be returned as it is:
@@ -64,13 +63,50 @@ decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
 }
 
 
-# Like `dplyr::near()` but able to handle non-numeric data, as well
-near_or_equal <- function(x, y) {
-  if (is.numeric(x)) {
-    abs(x - y) < .Machine$double.eps^0.5
-  } else {
-    x == y
+# Like `dplyr::near()` but able to handle non-numeric data, as well as
+# infinities and values of very different magnitudes. Two numbers count as equal
+# if they are exactly equal, or if they differ by less than the tolerance.
+#
+# Two details go beyond `dplyr::near()`:
+#
+# -- Exact equality is tested first. Without it, `Inf` would never be equal to
+# itself here because `Inf - Inf` is `NaN`, so the comparison would return `NA`,
+# and a determinate median of infinite values would look uncertain. See the
+# `near_or_equal()` tests in tests/testthat/test-utils.R.
+#
+# -- The tolerance has an absolute floor (`tolerance`, as in dplyr) but also
+# grows with the magnitude of the values compared. Floating-point representation
+# error is proportional to magnitude, so a purely absolute tolerance stops
+# catching spurious differences somewhere above 1e8. Below that point, the
+# absolute floor governs and the behavior is the same as before.
+#
+# Note that no tolerance can tell a spurious difference apart from a real but
+# tiny one. Values less than `tolerance` apart are treated as equal even if they
+# genuinely differ; see the "Floating-point comparison" section of the
+# "Implementing the algorithm" vignette.
+near_or_equal <- function(x, y, tolerance = .Machine$double.eps^0.5) {
+  if (!is.numeric(x)) {
+    return(x == y)
   }
+  out <- x == y
+  # Only finite values can be compared by their difference. Non-finite ones are
+  # fully covered by the exact test above: `Inf` equals `Inf`, but nothing else.
+  finite <- is.finite(x) & is.finite(y)
+  if (any(finite)) {
+    x_finite <- rep_len(x, length(finite))[finite]
+    y_finite <- rep_len(y, length(finite))[finite]
+    # 128 double epsilons of relative slack leave room for error accumulated
+    # over a number of arithmetic operations without swallowing differences that
+    # are real. It only exceeds the absolute floor above a magnitude of roughly
+    # 5e5.
+    tolerance_effective <- pmax(
+      tolerance,
+      128 * .Machine$double.eps * pmax(abs(x_finite), abs(y_finite))
+    )
+    out[finite] <- out[finite] |
+      (abs(x_finite - y_finite) < tolerance_effective)
+  }
+  out
 }
 
 
@@ -154,6 +190,20 @@ error_non_numeric_mean <- function(x) {
 }
 
 
+# Combine the length-1 median values collected by `median_table()` into a single
+# atomic column. `unlist()` would drop attributes such as the "class" of a
+# "Date" or the levels of a factor, turning them into the bare integers or
+# doubles underneath. `c()` dispatches on the class of its arguments instead, so
+# it preserves them. The empty case needs special treatment because
+# `do.call(c, list())` returns `NULL`, which cannot be a data frame column.
+combine_median_column <- function(values) {
+  if (length(values) == 0L) {
+    return(logical(0))
+  }
+  do.call(c, values)
+}
+
+
 # This takes `data$term` as an argument, where `data` is a data frame returned
 # by `median_table()`. It fills any empty strings by an index number and returns
 # `term` as a factor, which is useful for plots to keep the data in order.
@@ -185,7 +235,6 @@ get_linewidth_name <- function() {
 # Copied from an MIT-licensed repo:
 # https://github.com/lhdjung/moder/blob/59490e3eb585dff83584810b4ca5c759a55adb45/R/utils.R
 check_types_consistent <- function(x) {
-
   x_is_numeric <- vapply(x, is.numeric, logical(1))
 
   if (all(x_is_numeric)) {
@@ -264,8 +313,4 @@ check_types_consistent <- function(x) {
       call = rlang::caller_call()
     )
   }
-
 }
-
-
-

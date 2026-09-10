@@ -1,4 +1,3 @@
-
 # Example vectors ---------------------------------------------------------
 
 vec1 <- list(
@@ -70,4 +69,58 @@ test_that("`median_table()` works correctly", {
   expect_equal(median_table(vec1), vec1_exp)
   expect_equal(median_table(vec2), vec2_exp)
   expect_equal(median_table(vec3), vec3_exp)
+})
+
+
+# Assigning into a pre-allocated atomic vector used to strip these classes and
+# leave the raw integer codes behind.
+test_that("`median_table()` preserves the class of its estimates and bounds", {
+  dates <- as.Date(c("2020-01-01", "2020-01-05", "2020-01-09", NA))
+  out_dates <- median_table(list(d = dates), even = "low")
+  expect_s3_class(out_dates$estimate, "Date")
+  expect_s3_class(out_dates$lower, "Date")
+  expect_s3_class(out_dates$upper, "Date")
+  expect_equal(out_dates$estimate, as.Date("2020-01-05"))
+
+  fct <- factor(c("a", "b", "c", NA), levels = c("a", "b", "c"))
+  out_fct <- median_table(list(f = fct), even = "low")
+  expect_s3_class(out_fct$estimate, "factor")
+  expect_equal(as.character(out_fct$estimate), "b")
+
+  out_chr <- median_table(list(ch = c("a", "b", "c", NA)), even = "low")
+  expect_type(out_chr$estimate, "character")
+})
+
+test_that("`median_table()` handles empty and `NULL` elements", {
+  out_empty <- median_table(numeric(0))
+  expect_true(is.na(out_empty$estimate))
+  # An empty vector has nothing to ignore, but no median either, so it must not
+  # be counted as certain.
+  expect_false(out_empty$certainty)
+  expect_equal(out_empty$rate_ignored_sum, 0)
+
+  expect_no_error(median_table(list(a = NULL)))
+  expect_no_error(median_table(list()))
+
+  out_mixed <- median_table(list(a = numeric(0), b = c(1, 2, 3)))
+  expect_equal(out_mixed$certainty, c(FALSE, TRUE))
+  expect_equal(out_mixed$estimate, c(NA, 2))
+})
+
+# `certainty` and the two bounds are computed by different code paths, so they
+# are checked against each other here.
+test_that("`median_table()` is internally consistent", {
+  x_list <- list(
+    a = c(1, 1, 1, NA),
+    b = c(1, 2, 3, NA),
+    c = c(7, 7, 8, 9, NA),
+    d = c(3, 4, 4, 5, NA, NA),
+    e = c(Inf, Inf, Inf, NA),
+    f = c(1, 1, NA, NA, NA)
+  )
+  out <- median_table(x_list)
+  certain <- out$certainty
+  expect_equal(out$lower[certain], out$upper[certain])
+  expect_equal(certain, unname(!is.na(vapply(x_list, median2, numeric(1)))))
+  expect_equal(certain, out$na_ignored == 0L)
 })
