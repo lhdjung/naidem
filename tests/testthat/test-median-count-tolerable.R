@@ -16,6 +16,24 @@ test_that("`median_count_tolerable()` returns correct values for even length", {
   expect_equal(median_count_tolerable(c(1, 2, 2, NA)), 0L)
 })
 
+# The count must be exactly the threshold below which `median2()` determines
+# the median, even where the floating-point tolerance is not transitive.
+test_that("`median_count_tolerable()` agrees with `median2()` under tolerance", {
+  x_list <- list(
+    c(1, 1 + 1e-8, 1 + 2e-8),
+    c(1, 1 + 1e-8, 1 + 2e-8, 1 + 3e-8),
+    c(0.1 + 0.2, 0.3, 0.3, 0.3 + 1e-8),
+    c(1e15, 1e15 + 1, 1e15 + 2)
+  )
+  for (x in x_list) {
+    tolerable <- median_count_tolerable(x)
+    for (k in 0:6) {
+      expect_equal(k <= tolerable, !is.na(median2(c(x, rep(NA, k)))))
+    }
+  }
+  expect_equal(median_count_tolerable(c(1, 1 + 1e-8, 1 + 2e-8, NA, NA)), 1L)
+})
+
 test_that("`median_count_tolerable()` handles non-numeric data correctly", {
   expect_equal(median_count_tolerable(c("a", "b", "b", "b")), 1L)
   expect_equal(median_count_tolerable(c("a", "b", "b")), 0L)

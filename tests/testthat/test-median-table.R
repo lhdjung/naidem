@@ -116,7 +116,13 @@ test_that("`median_table()` is internally consistent", {
     c = c(7, 7, 8, 9, NA),
     d = c(3, 4, 4, 5, NA, NA),
     e = c(Inf, Inf, Inf, NA),
-    f = c(1, 1, NA, NA, NA)
+    f = c(1, 1, NA, NA, NA),
+    # The floating-point tolerance is not transitive: each neighbor is within
+    # tolerance of the center, but the two outer values are not within
+    # tolerance of each other. `median2()` returns `NA` here, and so
+    # `certainty` must be `FALSE`.
+    g = c(1, 1 + 1e-8, 1 + 2e-8, NA, NA),
+    h = c(1, 1 + 1e-8, 1 + 2e-8, 1 + 3e-8, NA, NA, NA)
   )
   out <- median_table(x_list)
   certain <- out$certainty

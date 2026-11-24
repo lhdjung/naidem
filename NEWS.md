@@ -17,6 +17,14 @@ large magnitude were treated as different. The relative part is 8 double
 epsilons, which covers such artifacts while still telling apart distinct
 integers stored as doubles up to a magnitude of about `5e14`.
 
+* `median_count_tolerable()` now applies the same test as `median2()` to the
+same pairs of values. It previously counted equal neighbors outward from the
+center, and because the floating-point tolerance is not transitive, it could
+count a missing value as tolerable where `median2()` returned `NA`. In that
+case, `median_table()` reported `certainty = TRUE` together with bounds that
+differed from each other and from the estimate, as for
+`c(1, 1 + 1e-8, 1 + 2e-8, NA, NA)`.
+
 * `median_bounds()` now applies `na.rm.amount` to its input, which narrows the
 bounds. The argument was previously passed on to `median2()` only after all
 missing values had been removed from the vector, so it had no effect at all.
