@@ -11,13 +11,6 @@
 #'   need to be ignored.
 #'
 #' @param x A numeric vector or similar.
-#' @param needs_prep Logical. Ignore unless the function is used as a helper.
-#'   See details.
-#'
-#' @details With the default `needs_prep = TRUE`, missing values will be removed
-#'   from `x`, and `x` will be sorted. If this was already done elsewhere,
-#'   setting `needs_prep` to `FALSE` is more efficient. Proceed with caution as
-#'   this is not checked.
 #'
 #' @return Integer (length 1). Never `NA`, never negative.
 #'
@@ -41,15 +34,16 @@
 #' # so the `NA` cannot be tolerated:
 #' median_count_tolerable(c(8, 9, NA))
 
-median_count_tolerable <- function(x, needs_prep = TRUE) {
-  # When `median_count_tolerable()` is used as a helper, the calling function
-  # will likely remove `NA`s from `x` and then sort `x`. Redundantly doing so
-  # again here would be inefficient. The optional `needs_prep` argument allows
-  # the caller to skip this step. Note: this requires `x` to no longer have any
-  # `NA`s, and to be sorted!
-  if (needs_prep) {
-    x <- sort(x[!is.na(x)])
-  }
+median_count_tolerable <- function(x) {
+  error_unordered_factor(x)
+  median_count_tolerable_impl(sort(x[!is.na(x)]))
+}
+
+
+# Internal workhorse of `median_count_tolerable()`, also called by
+# `median_table()`, which has already removed the `NA`s from `x` and sorted it.
+# This is required but not checked.
+median_count_tolerable_impl <- function(x) {
   n_known <- length(x)
   # In case all values are missing, none of them are tolerable. This is
   # recursive: remove one, and the median is still unknown.
@@ -84,15 +78,4 @@ median_count_tolerable <- function(x, needs_prep = TRUE) {
     }
     k <- k + 1L
   }
-}
-
-
-# For interactive use -- shows what the algorithm must be able to get behind:
-print_sort_both <- function(x) {
-  n <- length(x)
-  x <- sort(x[!is.na(x)])
-  nna <- n - length(x)
-  na_all <- rep(NA_real_, nna)
-  print(c(na_all, x))
-  print(c(x, na_all))
 }

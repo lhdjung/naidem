@@ -52,20 +52,20 @@ test_that("specifying both `na.rm = TRUE` and `na.rm.amount` is an error
 
 test_that("non-numeric input is an error by default", {
   expect_error(median2(letters))
-  expect_error(median2(factor(1:5)))
+  expect_error(median2(ordered(1:5)))
   expect_error(median2(as.Date("2010-01-01")))
 })
 
 test_that("non-numeric input is not an error with non-default `even`", {
   expect_no_error(median2(letters, even = "low"))
-  expect_no_error(median2(factor(1:5), even = "high"))
+  expect_no_error(median2(ordered(1:5), even = "high"))
   expect_no_error(median2(as.Date("2010-01-01"), even = "low"))
 })
 
 test_that("non-numeric input leads to correct output", {
   expect_equal(median2(letters, even = "low"), "m")
   expect_equal(median2(letters, even = "high"), "n")
-  expect_equal(median2(factor(1:5), even = "high"), factor(3, levels = 1:5))
+  expect_equal(median2(ordered(1:5), even = "high"), ordered(3, levels = 1:5))
   expect_equal(
     median2(as.Date(c("2010-01-01", "2010-01-02", "2010-01-05")), even = "low"),
     as.Date("2010-01-02")
@@ -109,4 +109,20 @@ test_that("`na.rm.amount` is validated before it is used", {
   expect_error(median2(c(1, NA), na.rm.amount = -1), msg)
   expect_error(median_bounds(c(1, NA), na.rm.amount = c(1, 2)), msg)
   expect_error(median_bounds(c(1, NA), na.rm.amount = NA), msg)
+})
+
+
+test_that("`median2()` keeps small values that genuinely differ apart", {
+  expect_equal(median2(c(1e-9, 2e-9, NA)), NA_real_)
+  expect_equal(median2(c(1e-9, 1e-9, 1e-9, 2e-9, NA)), 1e-9)
+  expect_equal(median2(1e-12 * c(0.1 + 0.2, 0.3, 0.3, NA)), 3e-13)
+})
+
+test_that("unordered factors are an error, ordered ones are not", {
+  msg <- "unordered factor"
+  expect_error(median2(factor(1:5), even = "low"), msg)
+  expect_error(median_bounds(factor(c(1:5, NA)), even = "low"), msg)
+  expect_error(median_count_tolerable(factor(c(1, 1, NA))), msg)
+  expect_error(median_table(list(factor(1:3)), even = "low"), msg)
+  expect_equal(median2(ordered(c(1, 2, 2, 2, NA)), even = "low"), ordered(2, levels = 1:2))
 })

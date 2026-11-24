@@ -18,7 +18,7 @@ median_plot_col(
 \arguments{
 \item{data}{Data frame returned by \code{\link[=median_table]{median_table()}}.}
 
-\item{bar_alpha}{Numeric. Opacity of the bars. Default is \code{0.4}.}
+\item{bar_alpha}{Numeric. Opacity of the bars. Default is \code{0.8}.}
 
 \item{bar_color_na, bar_color_all}{Strings. Colors of the bars representing
 the number of missing values that had to be ignored as a share of all

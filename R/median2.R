@@ -5,7 +5,9 @@
 #'   - If one or more values are missing, `median2()` checks if the median can
 #'   be determined nevertheless. `median()` always returns `NA` in this case,
 #'   but `median2()` only returns `NA` if the median is genuinely unknown.
-#'   - Non-numeric data, including dates and factors, require one of
+#'   - Unordered factors are an error because their levels have no meaningful
+#'   order. `median()` rejects all factors, but ordered ones are allowed here.
+#'   - Non-numeric data, including dates and ordered factors, require one of
 #'   `even = "low"` and `even = "high"`. This option doesn't exist in
 #'   `median()`. It avoids "computing the mean" of the two central values of
 #'   sorted vectors with an even length when no such operation is possible,
@@ -21,8 +23,8 @@
 #' @param na.rm.amount Numeric. Alternative to `na.rm` that only removes a
 #'   specified number of missing values. Default is `0`.
 #' @param na.rm.from String. If `na.rm.amount` is used, from which position in
-#'   `x` should missing values be removed? Options are `"first"`, `"last"`, and
-#'   `"random"`. Default is `"first"`. Note that this cannot change the value
+#'   `x` should missing values be removed? Options are `"first"` and `"last"`.
+#'   Default is `"first"`. Note that this cannot change the value
 #'   `median2()` returns, because the median only depends on how many values
 #'   are missing, not on where they are. The argument exists for consistency
 #'   with the interface of the sibling package moder.
@@ -54,16 +56,20 @@
 #'   `median2()` is conservative under `even = "low"` and `even = "high"`: it
 #'   asks whether the median proper is determined, so it may return `NA` where
 #'   the requested central value alone is in fact determined, as in
-#'   `median2(c(1, 1, 2, NA), even = "low")`. It never returns a wrong value.
-#'   - Numeric values are compared with a tolerance, so that artifacts of
+#'   `median2(c(1, 1, 2, NA), even = "low")`. This choice never makes it return
+#'   a wrong value.
+#'   - Numeric values are compared with a tolerance relative to their
+#'   magnitude, 8 times the machine epsilon, so that artifacts of
 #'   floating-point arithmetic, such as `0.1 + 0.2 != 0.3`, do not make a
-#'   determinate median look uncertain. As a consequence, values that differ by
-#'   less than that tolerance count as equal even if they genuinely differ. See
-#'   the vignette linked above for details.
+#'   determinate median look uncertain. Only values that agree in all but their
+#'   last few binary digits count as equal, so this works the same at every
+#'   scale. However, a value that should be zero but carries rounding error,
+#'   such as `0.1 + 0.2 - 0.3`, is not treated as zero. See the vignette linked
+#'   above for details.
 
 #' @return Length-1 vector of type double if the input is numeric, and the same
-#'   type as `x` otherwise. This is tested by [`is.numeric()`], so factors and
-#'   dates do not count as numeric.
+#'   type as `x` otherwise. This is tested by [`is.numeric()`], so ordered factors
+#'   and dates do not count as numeric.
 #'
 #' @export
 #'
@@ -93,7 +99,7 @@ median2 <- function(
   x,
   na.rm = FALSE,
   na.rm.amount = 0,
-  na.rm.from = c("first", "last", "random"),
+  na.rm.from = c("first", "last"),
   even = c("mean", "low", "high"),
   ...
 ) {
@@ -110,7 +116,7 @@ median2.default <- function(
   x,
   na.rm = FALSE,
   na.rm.amount = 0,
-  na.rm.from = c("first", "last", "random"),
+  na.rm.from = c("first", "last"),
   even = c("mean", "low", "high"),
   ...
 ) {
@@ -120,6 +126,7 @@ median2.default <- function(
   if (is.data.frame(x)) {
     stop("need numeric data or similar")
   }
+  error_unordered_factor(x)
   # Prevent even-length problems
   if (!x_is_numeric && even == "mean") {
     error_non_numeric_mean(x)

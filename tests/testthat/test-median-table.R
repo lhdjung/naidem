@@ -82,7 +82,7 @@ test_that("`median_table()` preserves the class of its estimates and bounds", {
   expect_s3_class(out_dates$upper, "Date")
   expect_equal(out_dates$estimate, as.Date("2020-01-05"))
 
-  fct <- factor(c("a", "b", "c", NA), levels = c("a", "b", "c"))
+  fct <- ordered(c("a", "b", "c", NA), levels = c("a", "b", "c"))
   out_fct <- median_table(list(f = fct), even = "low")
   expect_s3_class(out_fct$estimate, "factor")
   expect_equal(as.character(out_fct$estimate), "b")
@@ -119,6 +119,7 @@ test_that("`median_table()` handles empty and `NULL` elements", {
 # `certainty` and the two bounds are computed by different code paths, so they
 # are checked against each other here.
 test_that("`median_table()` is internally consistent", {
+  e <- 6 * .Machine$double.eps
   x_list <- list(
     a = c(1, 1, 1, NA),
     b = c(1, 2, 3, NA),
@@ -130,12 +131,31 @@ test_that("`median_table()` is internally consistent", {
     # tolerance of the center, but the two outer values are not within
     # tolerance of each other. `median2()` returns `NA` here, and so
     # `certainty` must be `FALSE`.
-    g = c(1, 1 + 1e-8, 1 + 2e-8, NA, NA),
-    h = c(1, 1 + 1e-8, 1 + 2e-8, 1 + 3e-8, NA, NA, NA)
+    g = c(1, 1 + e, 1 + 2 * e, NA, NA),
+    h = c(1, 1 + e, 1 + 2 * e, 1 + 3 * e, NA, NA, NA)
   )
   out <- median_table(x_list)
   certain <- out$certainty
   expect_equal(out$lower[certain], out$upper[certain])
   expect_equal(certain, unname(!is.na(vapply(x_list, median2, numeric(1)))))
   expect_equal(certain, out$na_ignored == 0L)
+})
+
+
+# Consistency under the tolerance -----------------------------------------
+
+# The two known values differ by less than the tolerance, so the median counts
+# as determined. The estimate must then be the same value as the bounds, not
+# the mean of the known values.
+test_that("a certain estimate equals its bounds", {
+  out <- median_table(c(1, 1 + 4 * .Machine$double.eps, NA))
+  expect_true(all(out$certainty))
+  expect_equal(out$estimate, out$lower, tolerance = 0)
+  expect_equal(out$estimate, out$upper, tolerance = 0)
+})
+
+test_that("`median_table()` rejects missing-value arguments in `...`", {
+  expect_error(median_table(c(1, 2, NA), na.rm.amount = 1), "na.rm.amount")
+  expect_error(median_table(c(1, 2, NA), na.rm = TRUE), "na.rm")
+  expect_no_error(median_table(c(1, 2, NA), even = "low"))
 })

@@ -4,9 +4,9 @@
 #'   [`median_table()`]. It shows the rates of missing values that had to be
 #'   ignored to estimate the median of the remaining values.
 #'
-#' @inheritParams median-plot-estimate
+#' @param data Data frame returned by [`median_table()`].
 #'
-#' @param bar_alpha Numeric. Opacity of the bars. Default is `0.4`.
+#' @param bar_alpha Numeric. Opacity of the bars. Default is `0.8`.
 #' @param bar_color_na,bar_color_all Strings. Colors of the bars representing
 #'   the number of missing values that had to be ignored as a share of all
 #'   missing values (`_na`) or of the entire sample (`_all`).

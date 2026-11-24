@@ -75,13 +75,13 @@ test_that("the return type is double for non-`NA` vectors", {
 
 test_that("non-numeric input is an error by default", {
   expect_error(median_bounds(letters))
-  expect_error(median_bounds(factor(1:5)))
+  expect_error(median_bounds(ordered(1:5)))
   expect_error(median_bounds(as.Date("2010-01-01")))
 })
 
 test_that("non-numeric input is not an error with non-default `even`", {
   expect_no_error(median_bounds(letters, even = "low"))
-  expect_no_error(median_bounds(factor(1:5), even = "high"))
+  expect_no_error(median_bounds(ordered(1:5), even = "high"))
   expect_no_error(median_bounds(as.Date("2010-01-01"), even = "low"))
 })
 
@@ -90,14 +90,14 @@ test_that("`median_bounds()` works correctly with non-numeric input with `NA`s",
     median_bounds(c("a", "b", "c", rep(NA, 2)), even = "low"),
     c("a", "c")
   )
-  # Note: `c(factor(1:5), NA)` would be an integer vector, not a factor.
+  # Note: `c(ordered(1:5), NA)` would be an integer vector, not a factor.
   expect_equal(
-    median_bounds(factor(c(1:5, NA)), even = "low"),
-    factor(c(2, 3), levels = 1:5)
+    median_bounds(ordered(c(1:5, NA)), even = "low"),
+    ordered(c(2, 3), levels = 1:5)
   )
   expect_equal(
-    median_bounds(factor(c(1:5, NA)), even = "high"),
-    factor(c(3, 4), levels = 1:5)
+    median_bounds(ordered(c(1:5, NA)), even = "high"),
+    ordered(c(3, 4), levels = 1:5)
   )
   expect_equal(
     median_bounds(as.Date(c("2010-01-01", "2010-01-02", NA)), even = "low"),
@@ -122,13 +122,14 @@ test_that("`median_bounds()` narrows the bounds by `na.rm.amount`", {
 # a determinate median, or `median_table()` could report a certain estimate
 # together with an interval around it.
 test_that("`median_bounds()` returns two equal values iff `median2()` is sure", {
+  e <- 6 * .Machine$double.eps
   x_list <- list(
     c(1, 1, 1, NA),
     c(1, 2, 3, NA),
     c(7, 7, 8, 9, NA),
     c(0, 1, 1, 1, NA),
     c(Inf, Inf, Inf, NA),
-    c(1, 1 + 1e-9, 1 + 2e-9, NA),
+    c(1, 1 + e, 1 + 2 * e, NA),
     c(3, 4, 4, 5, NA, NA)
   )
   for (x in x_list) {

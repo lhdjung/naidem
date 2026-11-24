@@ -6,9 +6,9 @@
 \alias{median_bounds.default}
 \title{Bounds on an unknown median}
 \usage{
-median_bounds(x, na.rm.amount = 0, even = c("mean", "low", "high"), nna = NULL)
+median_bounds(x, na.rm.amount = 0, even = c("mean", "low", "high"))
 
-\method{median_bounds}{default}(x, na.rm.amount = 0, even = c("mean", "low", "high"), nna = NULL)
+\method{median_bounds}{default}(x, na.rm.amount = 0, even = c("mean", "low", "high"))
 }
 \arguments{
 \item{x}{Vector that can be ordered using \code{\link[=sort]{sort()}}. It will be searched for
@@ -20,10 +20,6 @@ applied to \code{x} itself, so it narrows the bounds; it is not merely passed
 through.}
 
 \item{even}{Passed on to \code{\link[=median2]{median2()}}.}
-
-\item{nna}{Integer. Ignore unless the function is used as a helper. It is
-like \code{needs_prep} in \code{\link[=median_count_tolerable]{median_count_tolerable()}} except it can submit the
-number of missing values.}
 }
 \value{
 Vector of length 2. Its type is double if \code{x} is numeric (double or

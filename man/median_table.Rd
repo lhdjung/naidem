@@ -13,7 +13,8 @@ similar. Note that data frames are lists, so \code{x} can be a data frame.}
 \item{even}{Passed on to \code{\link[=median2]{median2()}}.}
 
 \item{...}{Optional further arguments for \code{\link[=median2]{median2()}} methods. Not used in
-its default method.}
+its default method. The missing-value arguments of \code{\link[=median2]{median2()}} are not
+allowed because \code{median_table()} decides how many \code{NA}s to ignore.}
 }
 \value{
 Data frame with these columns:

@@ -14,9 +14,6 @@
 #'   applied to `x` itself, so it narrows the bounds; it is not merely passed
 #'   through.
 #' @param even Passed on to [`median2()`].
-#' @param nna Integer. Ignore unless the function is used as a helper. It is
-#'   like `needs_prep` in [`median_count_tolerable()`] except it can submit the
-#'   number of missing values.
 #'
 #' @details Two edge cases may occur:
 #'
@@ -62,8 +59,7 @@
 median_bounds <- function(
   x,
   na.rm.amount = 0,
-  even = c("mean", "low", "high"),
-  nna = NULL
+  even = c("mean", "low", "high")
 ) {
   UseMethod("median_bounds")
 }
@@ -75,45 +71,40 @@ median_bounds <- function(
 median_bounds.default <- function(
   x,
   na.rm.amount = 0,
-  even = c("mean", "low", "high"),
-  nna = NULL
+  even = c("mean", "low", "high")
 ) {
   # As in `median2.default()`:
   even <- match.arg(even)
-  x_is_numeric <- is.numeric(x)
-  n <- length(x)
+  error_unordered_factor(x)
   # This is also checked in `median2()`. It is only needed because one early
-  # return below would otherwise make it possible that a call with wrong
-  # arguments would silently pass through without reaching a `median2()` call.
-  if (!x_is_numeric && even == "mean") {
+  # return in `median_bounds_impl()` would otherwise make it possible that a
+  # call with wrong arguments would silently pass through without reaching a
+  # `median2()` call.
+  if (!is.numeric(x) && even == "mean") {
     error_non_numeric_mean(x)
   }
   # The user may choose to ignore any number of missing values, as in
-  # `median2()`. This has to happen before `nna` is determined, or else the
-  # argument would not narrow the bounds at all: the two `median2()` calls at
-  # the bottom operate on vectors from which every `NA` has already been
-  # removed, so passing it on to them alone would have no effect whatsoever.
+  # `median2()`. This has to happen before the `NA`s are counted, or else the
+  # argument would not narrow the bounds at all.
   check_na_rm_amount(na.rm.amount)
   if (na.rm.amount != 0) {
-    if (is.null(nna)) {
-      x <- decrease_na_amount(x, na.rm = FALSE, na.rm.amount = na.rm.amount)
-      n <- length(x)
-    } else {
-      # `x` has no missing values here, so only the count can be decreased.
-      nna <- max(0L, nna - as.integer(na.rm.amount))
-    }
+    x <- decrease_na_amount(x, na.rm = FALSE, na.rm.amount = na.rm.amount)
   }
-  # The `nna` argument here follows the same basic idea as `needs_prep` in
-  # `median_count_tolerable()`. However, it is integer instead of logical; and
-  # if specified, it needs to be added to `n` which, in this case, previously
-  # was just the number of known values. Note: this requires `x` to no longer
-  # have any `NA`s, and to be sorted!
-  if (is.null(nna)) {
-    x <- sort(x[!is.na(x)])
-    nna <- n - length(x)
-  } else {
-    n <- n + nna
-  }
+  n <- length(x)
+  x <- sort(x[!is.na(x)])
+  median_bounds_impl(x, nna = n - length(x), even = even)
+}
+
+
+# Internal workhorse of `median_bounds()`, also called by `median_table()`,
+# which has already removed the `NA`s from `x` and sorted it. Requirements, which
+# are not checked:
+# -- `x` has no `NA`s and is sorted.
+# -- `nna` is the number of `NA`s that were removed from `x`.
+# -- `even` is a single string, as resolved by `match.arg()`.
+median_bounds_impl <- function(x, nna, even) {
+  x_is_numeric <- is.numeric(x)
+  n <- length(x) + nna
   # As in `median2()`:
   half <- if (n %% 2L == 1L) {
     (n + 1L) %/% 2L
@@ -150,8 +141,7 @@ median_bounds.default <- function(
     return(rep(out, times = 2L))
   }
   # Compute the bounds by checking what the median would be if all `NA`s were
-  # positioned at the start or the end of `x`. Note that `na.rm.amount` was
-  # already applied to `x` above, so it must not be passed on here as well.
+  # positioned at the start or the end of `x`:
   bound_lower <- median2(
     x = c(rep(x[[1L]], times = nna), x),
     na.rm = FALSE,

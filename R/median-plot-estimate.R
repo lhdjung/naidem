@@ -19,7 +19,8 @@
 #'   hexagram. The median is particularly uncertain in this case because it
 #'   cannot even be confined to a range. See [`median_bounds()`].
 #'
-#' @param data Data frame returned by [`median_table()`].
+#' @param data Data frame returned by [`median_table()`]. Its `estimate` column
+#'   must be continuous, such as numbers or dates, not strings or factors.
 #' @param point_size Numeric. Size of the median estimate points. Default is
 #'   `2`.
 #' @param point_color String (length 1). Color of the estimate points, including
@@ -70,12 +71,6 @@
 #' median_plot_pointrange(data)
 
 
-# # Test using:
-# data <- median_table(list(x1, x2, x3, x4, a = x5, x6, x7, x8, x9, x10, x11))
-# point_size <- 2
-# line_width <- 0.35
-
-
 median_plot_errorbar <- function(
     data,
     point_color = line_color,
@@ -88,6 +83,7 @@ median_plot_errorbar <- function(
   if (!inherits(data, "median_table")) {
     stop("needs output of `median_table()`.")
   }
+  check_continuous_estimate(data)
 
   # Replace any empty "term" sample names by index numbers, and convert the
   # column to factor for consistent order
@@ -99,22 +95,11 @@ median_plot_errorbar <- function(
   data$lower[range_is_inf] <- -Inf
   data$upper[range_is_inf] <- Inf
 
-  # Versions of ggplot2 before 3.4.0 have the `size` aesthetic instead of the
-  # more modern `linewidth`, so the geom where `size` / `linewidth` will be used
-  # is pre-assigned...
   geom_uncertainty_bars <- ggplot2::geom_errorbar(
     mapping = ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
     width = bar_width,
-    color = line_color
-  )
-
-  # ...and the aesthetic with the correct name is added to the geom. Unlike most
-  # R functions, this helper modifies in place, so no assignment is needed.
-  aes_add(
-    geom = geom_uncertainty_bars,
-    field = "aes_params",
-    aes_name = get_linewidth_name(),
-    aes_value = line_width
+    color = line_color,
+    linewidth = line_width
   )
 
 
@@ -173,6 +158,7 @@ median_plot_pointrange <- function(
   if (!inherits(data, "median_table")) {
     stop("needs output of `median_table()`.")
   }
+  check_continuous_estimate(data)
 
   # Replace any empty "term" sample names by index numbers, and convert the
   # column to factor for consistent order
@@ -184,25 +170,15 @@ median_plot_pointrange <- function(
   data$lower[range_is_inf] <- -Inf
   data$upper[range_is_inf] <- Inf
 
-  # Versions of ggplot2 before 3.4.0 have the `size` aesthetic instead of the
-  # more modern `linewidth`, so the geom where `size` / `linewidth` will be used
-  # is pre-assigned...
   geom_uncertainty_range <- ggplot2::geom_pointrange(
     mapping = ggplot2::aes(ymin = .data$lower, ymax = .data$upper),
     shape = ifelse(range_is_inf, 11, 19),
-    size  = ifelse(range_is_inf, point_size + 2, point_size),
-    # size  = point_size,
+    # `geom_pointrange()` draws its point 4 times as large as `size` (its fixed
+    # `fatten` factor, deprecated as an argument in ggplot2 4.0.0), so this
+    # scales the point to 0.75 times the requested size, as before.
+    size  = ifelse(range_is_inf, point_size + 2, point_size) * 0.75 / 4,
     color = line_color,
-    fatten = 0.75
-  )
-
-  # ...and the aesthetic with the correct name is added to the geom. Unlike most
-  # R functions, this helper modifies in place, so no assignment is needed.
-  aes_add(
-    geom = geom_uncertainty_range,
-    field = "aes_params",
-    aes_name = get_linewidth_name(),
-    aes_value = line_width
+    linewidth = line_width
   )
 
 

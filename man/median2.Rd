@@ -9,7 +9,7 @@ median2(
   x,
   na.rm = FALSE,
   na.rm.amount = 0,
-  na.rm.from = c("first", "last", "random"),
+  na.rm.from = c("first", "last"),
   even = c("mean", "low", "high"),
   ...
 )
@@ -18,7 +18,7 @@ median2(
   x,
   na.rm = FALSE,
   na.rm.amount = 0,
-  na.rm.from = c("first", "last", "random"),
+  na.rm.from = c("first", "last"),
   even = c("mean", "low", "high"),
   ...
 )
@@ -34,8 +34,8 @@ computation proceeds. Default is \code{FALSE}.}
 specified number of missing values. Default is \code{0}.}
 
 \item{na.rm.from}{String. If \code{na.rm.amount} is used, from which position in
-\code{x} should missing values be removed? Options are \code{"first"}, \code{"last"}, and
-\code{"random"}. Default is \code{"first"}. Note that this cannot change the value
+\code{x} should missing values be removed? Options are \code{"first"} and \code{"last"}.
+Default is \code{"first"}. Note that this cannot change the value
 \code{median2()} returns, because the median only depends on how many values
 are missing, not on where they are. The argument exists for consistency
 with the interface of the sibling package moder.}
@@ -52,8 +52,8 @@ method.}
 }
 \value{
 Length-1 vector of type double if the input is numeric, and the same
-type as \code{x} otherwise. This is tested by \code{\link[=is.numeric]{is.numeric()}}, so factors and
-dates do not count as numeric.
+type as \code{x} otherwise. This is tested by \code{\link[=is.numeric]{is.numeric()}}, so ordered factors
+and dates do not count as numeric.
 }
 \description{
 \code{median2()} computes the sample median. By default, it works
@@ -62,7 +62,9 @@ like \code{\link[=median]{median()}} from base R, with these exceptions:
 \item If one or more values are missing, \code{median2()} checks if the median can
 be determined nevertheless. \code{median()} always returns \code{NA} in this case,
 but \code{median2()} only returns \code{NA} if the median is genuinely unknown.
-\item Non-numeric data, including dates and factors, require one of
+\item Unordered factors are an error because their levels have no meaningful
+order. \code{median()} rejects all factors, but ordered ones are allowed here.
+\item Non-numeric data, including dates and ordered factors, require one of
 \code{even = "low"} and \code{even = "high"}. This option doesn't exist in
 \code{median()}. It avoids "computing the mean" of the two central values of
 sorted vectors with an even length when no such operation is possible,
@@ -91,12 +93,16 @@ taking the higher one all give the same result. The flip side is that
 \code{median2()} is conservative under \code{even = "low"} and \code{even = "high"}: it
 asks whether the median proper is determined, so it may return \code{NA} where
 the requested central value alone is in fact determined, as in
-\code{median2(c(1, 1, 2, NA), even = "low")}. It never returns a wrong value.
-\item Numeric values are compared with a tolerance, so that artifacts of
+\code{median2(c(1, 1, 2, NA), even = "low")}. This choice never makes it return
+a wrong value.
+\item Numeric values are compared with a tolerance relative to their
+magnitude, 8 times the machine epsilon, so that artifacts of
 floating-point arithmetic, such as \code{0.1 + 0.2 != 0.3}, do not make a
-determinate median look uncertain. As a consequence, values that differ by
-less than that tolerance count as equal even if they genuinely differ. See
-the vignette linked above for details.
+determinate median look uncertain. Only values that agree in all but their
+last few binary digits count as equal, so this works the same at every
+scale. However, a value that should be zero but carries rounding error,
+such as \code{0.1 + 0.2 - 0.3}, is not treated as zero. See the vignette linked
+above for details.
 }
 }
 }

@@ -94,7 +94,7 @@ In step 5, both sub-algorithms return `NA` if `nna` is greater than `half` or `h
 
 As an aside, `median2()` has an `even` argument that allows users to opt for the value just above or below the median if the length of the array is even. Note that this argument does not relax step 6: even under `even = "low"` or `even = "high"`, both central values must be equal to their offset counterparts before a value is returned.
 
-This is a deliberate choice, not a mathematical necessity, and it is worth being precise about the difference. The estimand under `even = "mean"` is the median proper, which needs both central values. The estimand under `even = "low"` is only the lower central value, and *that* value can be pinned down by the data while the upper one is not. For instance, the lower central value of `c(1, 1, 2, NA)` is `1` no matter what the missing value turns out to be, yet `median2(c(1, 1, 2, NA), even = "low")` returns `NA`. The algorithm always asks whether the median proper is determined, and reports the requested central value only once it is. It is therefore conservative for `even = "low"` and `even = "high"`: it may return `NA` where the requested value is in fact determined, but it never returns a wrong value.
+This is a deliberate choice, not a mathematical necessity, and it is worth being precise about the difference. The estimand under `even = "mean"` is the median proper, which needs both central values. The estimand under `even = "low"` is only the lower central value, and *that* value can be pinned down by the data while the upper one is not. For instance, the lower central value of `c(1, 1, 2, NA)` is `1` no matter what the missing value turns out to be, yet `median2(c(1, 1, 2, NA), even = "low")` returns `NA`. The algorithm always asks whether the median proper is determined, and reports the requested central value only once it is. It is therefore conservative for `even = "low"` and `even = "high"`: it may return `NA` where the requested value is in fact determined, but this choice never makes it return a wrong value. (The floating-point tolerance is a separate matter; see below.)
 
 ## R details
 
@@ -110,17 +110,26 @@ Note the use of `near_or_equal()`, which was adapted from `dplyr::near()` but wi
 
 ## Floating-point comparison
 
-Whichever comparison is used in step 6, it decides what the algorithm counts as certainty, so it deserves a closer look. `near_or_equal()` treats two numbers as equal if they are exactly equal, or if they differ by less than a tolerance. Three points about that tolerance are worth spelling out.
+Whichever comparison is used in step 6, it decides what the algorithm counts as certainty, so it deserves a closer look. `near_or_equal()` treats two numbers as equal if they are exactly equal, or if they differ by less than a tolerance. Four points about that tolerance are worth spelling out.
 
 **Infinities are compared exactly.** A tolerance test alone would compute `Inf - Inf`, which is `NaN`, and the resulting `NA` would make a perfectly determinate median look uncertain. Testing for exact equality first avoids this, and it costs nothing: two finite numbers that are exactly equal pass either test. So `median2(c(Inf, Inf, Inf, NA))` returns `Inf`, which is correct, because no value behind the missing one can move that median.
 
-**The tolerance grows with the magnitude of the values.** Floating-point representation error is roughly proportional to the size of the numbers involved, so a purely absolute tolerance eventually stops catching the very artifacts it was meant to catch: somewhere above `1e8`, the spurious difference between two mathematically equal values can exceed a fixed absolute threshold. `near_or_equal()` therefore uses an absolute floor of `sqrt(.Machine$double.eps)`, as dplyr does, but scales the tolerance up beyond a magnitude of roughly `1e7`, allowing 8 double epsilons of relative slack. Below that point, its behavior is purely absolute. The relative slack is kept small on purpose: the common artifacts are under 1 epsilon, and every additional epsilon conflates more values that genuinely differ. Two distinct integers stored as doubles only count as equal above a magnitude of about `5e14`.
+**The tolerance is relative to the magnitude of the values.** Floating-point representation error is roughly proportional to the size of the numbers involved. `near_or_equal()` therefore counts two numbers as equal if they differ by less than 8 double epsilons (about `1.8e-15`) relative to the larger of them. The common artifacts, such as `0.1 + 0.2` versus `0.3`, are under 1 epsilon, so they are caught at every scale. The slack is kept small on purpose: every additional epsilon conflates more values that genuinely differ. Two distinct integers stored as doubles only count as equal above a magnitude of about `5e14`, close to where doubles stop representing integers exactly anyway.
 
-**No tolerance can be exactly right.** A tolerance cannot distinguish a difference that is an artifact of floating-point arithmetic from one that is real but small. Values less than the tolerance apart are treated as equal, so a distribution whose values genuinely differ by less than that will be reported as having a determinate median when, strictly speaking, it does not:
+**There is no absolute floor.** `dplyr::near()` treats any two numbers closer than `sqrt(.Machine$double.eps)`, about `1.5e-8`, as equal, whatever their size. For the median, that would be a problem: a distribution of small values would look determinate when it is not. Without a floor, `median2()` gets this right:
 
 ``` r
-median2(c(1, 1 + 1e-9, 1 + 2e-9, NA))
+median2(c(1e-9, 2e-9, NA))
+#> [1] NA
+```
+
+The cost is that a value that should be zero but carries rounding error is not equal to zero: `0.1 + 0.2 - 0.3` is about `5.6e-17`, which is far from `0` in relative terms. If your data contain such values, round them to their actual precision before calling `median2()`.
+
+**No tolerance can be exactly right.** A tolerance cannot distinguish a difference that is an artifact of floating-point arithmetic from one that is real but small. Values that differ by less than the tolerance are treated as equal, so a distribution whose values genuinely differ by that little will be reported as having a determinate median when, strictly speaking, it does not:
+
+``` r
+median2(c(1, 1 + 2 * .Machine$double.eps, NA))
 #> [1] 1
 ```
 
-This is a limitation of the approach, not of the implementation, and it is the reason exact equality is not simply used instead: doing so would reintroduce the `0.1 + 0.2 != 0.3` problem, which is far more common in practice. Users whose data are measured finely enough for this to matter should round them to their actual precision before calling `median2()`. Multiplying small values by a constant lifts their differences above the absolute floor; for large values, only subtracting an offset helps, because the relative part of the tolerance scales along with them. Whatever the tolerance, `median2()`, `median_bounds()` and `median_count_tolerable()` all apply the same comparison to the same pairs of values, so they always agree with each other about which distributions have a determinate median.
+Such differences are at the limit of what doubles can represent at all, so real data are rarely this fine-grained. Exact equality is not used instead because it would reintroduce the `0.1 + 0.2 != 0.3` problem, which is far more common in practice. Whatever the tolerance, `median2()`, `median_bounds()` and `median_count_tolerable()` all apply the same comparison to the same pairs of values, so they always agree with each other about which distributions have a determinate median.

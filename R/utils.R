@@ -46,8 +46,7 @@ decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
   na_indices_ignored <- switch(
     na.rm.from,
     "first" = utils::head(na_indices, na.rm.amount),
-    "last" = utils::tail(na_indices, na.rm.amount),
-    "random" = sample(na_indices, na.rm.amount)
+    "last" = utils::tail(na_indices, na.rm.amount)
   )
   # If no `NA`s are to be ignored, `x` should be returned as it is:
   if (length(na_indices_ignored) == 0L) {
@@ -72,67 +71,52 @@ check_na_rm_amount <- function(na.rm.amount) {
 }
 
 
-# Like `dplyr::near()` but able to handle non-numeric data, as well as
-# infinities and values of very different magnitudes. Two numbers count as equal
-# if they are exactly equal, or if they differ by less than the tolerance.
+# Like `dplyr::near()` but able to handle non-numeric data and infinities, and
+# with a tolerance relative to the magnitude of the values compared. Two numbers
+# count as equal if they are exactly equal, or if they differ by less than 8
+# double epsilons relative to the larger of them.
 #
-# Two details go beyond `dplyr::near()`:
+# -- The tolerance is purely relative, with no absolute floor as in dplyr.
+# Floating-point representation error is proportional to magnitude, so this
+# catches artifacts like `0.1 + 0.2 != 0.3` (under 1 epsilon at every magnitude)
+# at any scale, while small values that genuinely differ, such as `1e-9` and
+# `2e-9`, are kept apart. The flip side: a result that should be zero but
+# carries rounding error, like `0.1 + 0.2 - 0.3`, does not equal `0`.
 #
-# -- Exact equality is tested first. Without it, `Inf` would never be equal to
-# itself here because `Inf - Inf` is `NaN`, so the comparison would return `NA`,
-# and a determinate median of infinite values would look uncertain. See the
-# `near_or_equal()` tests in tests/testthat/test-utils.R.
+# -- 8 epsilons leave room for error accumulated over a few arithmetic
+# operations. Two distinct integers stored as doubles are only conflated above
+# about 5e14, close to where doubles stop representing integers exactly anyway.
 #
-# -- The tolerance has an absolute floor (`tolerance`, as in dplyr) but also
-# grows with the magnitude of the values compared. Floating-point representation
-# error is proportional to magnitude, so a purely absolute tolerance stops
-# catching spurious differences somewhere above 1e8. Below that point, the
-# absolute floor governs and the behavior is the same as before.
+# -- The exact test comes first so that `Inf` equals itself: `Inf - Inf` is
+# `NaN`, so the tolerance test returns `NA` there, but `TRUE | NA` is `TRUE`.
+# Unequal infinities fail both tests, because `Inf < Inf` is `FALSE`.
 #
-# Note that no tolerance can tell a spurious difference apart from a real but
-# tiny one. Values less than `tolerance` apart are treated as equal even if they
-# genuinely differ; see the "Floating-point comparison" section of the
-# "Implementing the algorithm" vignette.
-near_or_equal <- function(x, y, tolerance = .Machine$double.eps^0.5) {
+# See the "Floating-point comparison" section of the "Implementing the
+# algorithm" vignette.
+near_or_equal <- function(x, y) {
   if (!is.numeric(x)) {
     return(x == y)
   }
-  out <- x == y
-  # Only finite values can be compared by their difference. Non-finite ones are
-  # fully covered by the exact test above: `Inf` equals `Inf`, but nothing else.
-  finite <- is.finite(x) & is.finite(y)
-  if (any(finite)) {
-    x_finite <- rep_len(x, length(finite))[finite]
-    y_finite <- rep_len(y, length(finite))[finite]
-    # 8 double epsilons of relative slack leave room for error accumulated over
-    # a few arithmetic operations (the `0.1 + 0.2` artifact is under 1 epsilon
-    # at every magnitude) without swallowing differences that are real: two
-    # distinct integers stored as doubles are only conflated above about 5e14,
-    # close to where doubles stop representing integers exactly anyway. The
-    # relative part only exceeds the absolute floor above a magnitude of
-    # roughly 1e7.
-    tolerance_effective <- pmax(
-      tolerance,
-      8 * .Machine$double.eps * pmax(abs(x_finite), abs(y_finite))
-    )
-    out[finite] <- out[finite] |
-      (abs(x_finite - y_finite) < tolerance_effective)
-  }
-  out
+  x == y | abs(x - y) < 8 * .Machine$double.eps * pmax(abs(x), abs(y))
 }
 
 
-# # Test function below with:
-# geom <- geom_uncertainty_bars
-# field <- "aes_params"
-# aes_name <- "linewidth"
-# aes_value <- 0.35
-
-# Copied from an MIT-licensed repo:
-# https://github.com/lhdjung/moder/blob/06195ed218b875a797b7175287cf3ff4c4b19350/R/utils.R
-aes_add <- function(geom, field, aes_name, aes_value) {
-  names(aes_value) <- aes_name
-  geom[[field]] <- c(geom[[field]], aes_value)
+# Error if `x` is an unordered factor. Its levels are sorted alphabetically or
+# in whatever order they were created, which says nothing about which category
+# is "lower" than another, so a median would be arbitrary. Base R's `median()`
+# refuses factors altogether; ordered factors are allowed here because their
+# levels do have a meaningful order.
+error_unordered_factor <- function(x) {
+  if (is.factor(x) && !is.ordered(x)) {
+    cli::cli_abort(
+      message = c(
+        "Median of an unordered factor is not defined.",
+        "x" = "The levels of `x` have no meaningful order.",
+        "i" = "If they do, convert `x` using `as.ordered()` first."
+      ),
+      call = rlang::caller_call()
+    )
+  }
   invisible(NULL)
 }
 
@@ -229,16 +213,23 @@ as_factor_sequence <- function(term) {
 }
 
 
-# Versions of ggplot2 before 3.4.0 have the `size` aesthetic instead of
-# `linewidth`. This helper checks which name is needed on the user's system.
-# Copied from an MIT-licensed repo:
-# https://github.com/lhdjung/moder/blob/8bc72738f2a4ab7eb38f9a5c617dfee40f2eee83/R/utils.R
-get_linewidth_name <- function() {
-  if (utils::packageVersion("ggplot2") < "3.4.0") {
-    "size"
-  } else {
-    "linewidth"
+# Error if the `estimate` column of a `median_table()` output is discrete. The
+# estimate plots extend the bars of unbounded medians to `-Inf` and `Inf`, which
+# only exist on a continuous scale: a factor turns them into `NA`, a string into
+# the categories "-Inf" and "Inf", and a logical into a number.
+check_continuous_estimate <- function(data) {
+  estimate <- data$estimate
+  if (is.character(estimate) || is.factor(estimate) || is.logical(estimate)) {
+    cli::cli_abort(
+      c(
+        "Medians of discrete data can't be plotted here.",
+        "x" = "The `estimate` column is {.cls {class(estimate)}}.",
+        "i" = "Use numeric data or dates, or try `median_plot_col()`."
+      ),
+      call = rlang::caller_call()
+    )
   }
+  invisible(NULL)
 }
 
 

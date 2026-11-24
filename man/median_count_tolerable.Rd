@@ -4,13 +4,10 @@
 \alias{median_count_tolerable}
 \title{How many \code{NA}s can be tolerated for a median estimate?}
 \usage{
-median_count_tolerable(x, needs_prep = TRUE)
+median_count_tolerable(x)
 }
 \arguments{
 \item{x}{A numeric vector or similar.}
-
-\item{needs_prep}{Logical. Ignore unless the function is used as a helper.
-See details.}
 }
 \value{
 Integer (length 1). Never \code{NA}, never negative.
@@ -25,12 +22,6 @@ be.
 
 It is used within \code{\link[=median_table]{median_table()}} to determine how many missing values
 need to be ignored.
-}
-\details{
-With the default \code{needs_prep = TRUE}, missing values will be removed
-from \code{x}, and \code{x} will be sorted. If this was already done elsewhere,
-setting \code{needs_prep} to \code{FALSE} is more efficient. Proceed with caution as
-this is not checked.
 }
 \examples{
 # With two or fewer `NA`s, the median can only be `8`,

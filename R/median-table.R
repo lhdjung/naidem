@@ -15,7 +15,8 @@
 #'   similar. Note that data frames are lists, so `x` can be a data frame.
 #' @param even Passed on to [`median2()`].
 #' @param ... Optional further arguments for [`median2()`] methods. Not used in
-#'   its default method.
+#'   its default method. The missing-value arguments of [`median2()`] are not
+#'   allowed because `median_table()` decides how many `NA`s to ignore.
 #'
 #' @seealso
 #'   - [`median_count_tolerable()`] for the logic of preserving as many `NA`s
@@ -47,8 +48,6 @@
 #'
 #' @export
 #'
-#' @include median2.R median-bounds.R
-#'
 #' @examples
 #' median_table(c(5, 23, 5, NA, 5, NA))
 #'
@@ -66,6 +65,19 @@
 #' median_table(iris[1:4])
 
 median_table <- function(x, even = c("mean", "low", "high"), ...) {
+  even <- match.arg(even)
+
+  # `median_table()` decides itself how many `NA`s to ignore, and the bounds and
+  # the tolerable count never see `...`, so these arguments would be silently
+  # ignored or, at best, inconsistently applied.
+  dots_na <- intersect(...names(), c("na.rm", "na.rm.amount", "na.rm.from"))
+  if (length(dots_na)) {
+    cli::cli_abort(c(
+      "{.arg {dots_na}} can't be used in `median_table()`.",
+      "i" = "It determines by itself how many missing values to ignore."
+    ))
+  }
+
   # Check that `x` is a list, because the point of this function is to find
   # estimates for the median of each element of `x`:
   if (!is.list(x)) {
@@ -119,20 +131,27 @@ median_table <- function(x, even = c("mean", "low", "high"), ...) {
       next
     }
 
-    estimate[[i]] <- median2(x = x_known_current, even = even, ...)
-
-    nna_tolerable <- median_count_tolerable(
-      x = x_known_current,
-      needs_prep = FALSE
-    )
+    nna_tolerable <- median_count_tolerable_impl(x_known_current)
 
     na_ignored[[i]] <- max(0L, nna_current - nna_tolerable)
     na_total[[i]] <- nna_current
 
-    range_current <- median_bounds(
-      x = x_known_current,
+    # The estimate is the median of the known values plus the `NA`s that did not
+    # need to be ignored. In exact arithmetic, this is the same as the median of
+    # the known values alone, but the tolerance in `near_or_equal()` can make
+    # them differ slightly. Keeping the `NA`s makes `median2()` return the same
+    # central value that `median_bounds()` reports below.
+    nna_kept <- nna_current - na_ignored[[i]]
+    estimate[[i]] <- median2(
+      x = c(x_known_current, rep(x_known_current[NA_integer_], nna_kept)),
       even = even,
-      nna = nna_current
+      ...
+    )
+
+    range_current <- median_bounds_impl(
+      x = x_known_current,
+      nna = nna_current,
+      even = even
     )
 
     lower[[i]] <- range_current[1L]

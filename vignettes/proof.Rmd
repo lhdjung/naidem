@@ -47,11 +47,11 @@ all_missing_values_less := sorted_na[length(sorted_na) - 1] < sorted_known[0]
 
 ### Proof of step 5
 
-If there are more missing than known values, the true order of `x` might be such that one of the missings is the median. Even if not, however, there would be no way to know from such data.
+If there are at least as many missing as known values, the true order of `x` might be such that one of the missings is the median, or one of the two central values if the length of `x` is even. (The counts can only be equal in the even-length case.) Even if not, however, there would be no way to know from such data.
 
 ``` {eval=FALSE}
 if nna > half:
-    length(sorted_na) > length(sorted_known)
+    length(sorted_na) >= length(sorted_known)
     if all_known_values_less || all_missing_values_less:
         is_missing(x[half])
 ```

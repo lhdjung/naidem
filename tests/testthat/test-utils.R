@@ -68,3 +68,14 @@ test_that("`combine_median_column()` preserves classes", {
 test_that("`combine_median_column()` returns a zero-length vector for no input", {
   expect_length(combine_median_column(list()), 0L)
 })
+
+
+# The tolerance is purely relative, so small values that genuinely differ are
+# kept apart, while artifacts are still caught at a small scale.
+test_that("`near_or_equal()` has no absolute floor", {
+  expect_false(near_or_equal(1e-9, 2e-9))
+  expect_false(near_or_equal(1e-300, 2e-300))
+  expect_true(near_or_equal(1e-20 * (0.1 + 0.2), 1e-20 * 0.3))
+  # The documented cost: rounding error around zero is not zero.
+  expect_false(near_or_equal(0.1 + 0.2 - 0.3, 0))
+})

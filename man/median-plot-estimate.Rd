@@ -24,7 +24,8 @@ median_plot_pointrange(
 )
 }
 \arguments{
-\item{data}{Data frame returned by \code{\link[=median_table]{median_table()}}.}
+\item{data}{Data frame returned by \code{\link[=median_table]{median_table()}}. Its \code{estimate} column
+must be continuous, such as numbers or dates, not strings or factors.}
 
 \item{point_color}{String (length 1). Color of the estimate points, including
 any "ring of certainty". By default, the same as \code{line_color}.}
