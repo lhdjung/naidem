@@ -49,6 +49,10 @@ coincides with another element's name.
 single whole, non-negative number with a clear message in all cases. A vector
 or `NA` previously failed with an opaque error before the check was reached.
 
+* naidem now requires R 4.1.0 or later: `c()` on factors, which `median_bounds()`
+and `median_table()` rely on to keep factor levels, returned integer codes in
+earlier versions.
+
 ## Documentation
 
 * The *Proving the algorithm* vignette had two errors, both in steps whose

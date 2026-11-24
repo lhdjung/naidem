@@ -90,8 +90,15 @@ test_that("`median_bounds()` works correctly with non-numeric input with `NA`s",
     median_bounds(c("a", "b", "c", rep(NA, 2)), even = "low"),
     c("a", "c")
   )
-  expect_equal(median_bounds(c(factor(1:5), NA), even = "low"), c(2, 3))
-  expect_equal(median_bounds(c(factor(1:5), NA), even = "high"), c(3, 4))
+  # Note: `c(factor(1:5), NA)` would be an integer vector, not a factor.
+  expect_equal(
+    median_bounds(factor(c(1:5, NA)), even = "low"),
+    factor(c(2, 3), levels = 1:5)
+  )
+  expect_equal(
+    median_bounds(factor(c(1:5, NA)), even = "high"),
+    factor(c(3, 4), levels = 1:5)
+  )
   expect_equal(
     median_bounds(as.Date(c("2010-01-01", "2010-01-02", NA)), even = "low"),
     c(as.Date("2010-01-01"), as.Date("2010-01-02"))
