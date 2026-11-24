@@ -99,3 +99,14 @@ test_that("`median2()` compares large values with a scaled tolerance", {
   expect_equal(median2(c(1e14, 1e14 + 1, 1e14 + 2, NA)), NA_real_)
   expect_equal(median2(1.7e15 + c(0, 40, 80, NA)), NA_real_)
 })
+
+test_that("`na.rm.amount` is validated before it is used", {
+  msg <- "single whole, non-negative number"
+  expect_error(median2(c(1, NA), na.rm.amount = c(1, 2)), msg)
+  expect_error(median2(c(1, NA), na.rm.amount = NA), msg)
+  expect_error(median2(c(1, NA), na.rm.amount = "1"), msg)
+  expect_error(median2(c(1, NA), na.rm.amount = 1.5), msg)
+  expect_error(median2(c(1, NA), na.rm.amount = -1), msg)
+  expect_error(median_bounds(c(1, NA), na.rm.amount = c(1, 2)), msg)
+  expect_error(median_bounds(c(1, NA), na.rm.amount = NA), msg)
+})

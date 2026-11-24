@@ -27,12 +27,7 @@ decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
       "`na.rm.amount` only removes some number of them."
     ))
   }
-  amount_is_wrong <- length(na.rm.amount) != 1L ||
-    !is_whole_number(na.rm.amount) ||
-    na.rm.amount < 0
-  if (amount_is_wrong) {
-    stop("`na.rm.amount` must be a single whole, non-negative number.")
-  }
+  check_na_rm_amount(na.rm.amount)
   # Determine the indices of missing values in `x`:
   na_indices <- which(is.na(x))
   # Special rules apply in edge cases:
@@ -60,6 +55,20 @@ decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
   }
   # Return `x`, excluding the values in question:
   x[-na_indices_ignored]
+}
+
+
+# Error unless `na.rm.amount` is a single whole, non-negative number. Called
+# before the argument is compared to zero, so that a vector or `NA` fails with
+# this message instead of an opaque error from `if`.
+check_na_rm_amount <- function(na.rm.amount) {
+  amount_is_wrong <- length(na.rm.amount) != 1L ||
+    !isTRUE(is_whole_number(na.rm.amount)) ||
+    na.rm.amount < 0
+  if (amount_is_wrong) {
+    stop("`na.rm.amount` must be a single whole, non-negative number.")
+  }
+  invisible(NULL)
 }
 
 

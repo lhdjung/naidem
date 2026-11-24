@@ -40,6 +40,10 @@ report `certainty = TRUE` alongside a `lower` value that differs from `upper`.
 which has no median at all, and no longer fails on `NULL` elements. Its
 `rate_ignored_sum` column is `0` instead of `NaN` for empty elements.
 
+* `median2()` and `median_bounds()` now reject a `na.rm.amount` that is not a
+single whole, non-negative number with a clear message in all cases. A vector
+or `NA` previously failed with an opaque error before the check was reached.
+
 ## Documentation
 
 * The *Proving the algorithm* vignette had two errors, both in steps whose

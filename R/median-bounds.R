@@ -93,14 +93,13 @@ median_bounds.default <- function(
   # argument would not narrow the bounds at all: the two `median2()` calls at
   # the bottom operate on vectors from which every `NA` has already been
   # removed, so passing it on to them alone would have no effect whatsoever.
+  check_na_rm_amount(na.rm.amount)
   if (na.rm.amount != 0) {
     if (is.null(nna)) {
       x <- decrease_na_amount(x, na.rm = FALSE, na.rm.amount = na.rm.amount)
       n <- length(x)
     } else {
       # `x` has no missing values here, so only the count can be decreased.
-      # `decrease_na_amount()` is still called for its input checks.
-      decrease_na_amount(NA, na.rm = FALSE, na.rm.amount = na.rm.amount)
       nna <- max(0L, nna - as.integer(na.rm.amount))
     }
   }

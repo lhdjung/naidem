@@ -126,6 +126,7 @@ median2.default <- function(
   }
   # The user may choose to ignore any number of missing values (see the utils.R
   # file for the `decrease_na_amount()` helper function):
+  check_na_rm_amount(na.rm.amount)
   if (na.rm.amount != 0) {
     x <- decrease_na_amount(x, na.rm, na.rm.amount, na.rm.from)
   }
