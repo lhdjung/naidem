@@ -2,6 +2,12 @@
 
 * Currently under development.
 
+## Breaking changes
+
+* naidem now requires R 4.1.0 or later: `c()` on factors, which `median_bounds()`
+and `median_table()` rely on to keep factor levels, returned integer codes in
+earlier versions.
+
 ## Bug fixes
 
 * `median2()` no longer returns `NA` for distributions of infinite values with a
@@ -43,15 +49,13 @@ treated as empty vectors of the same type as the other elements. Its
 
 * `median_plot_errorbar()` and the other plot functions no longer fail on
 duplicated element names, or on an unnamed element whose position number
-coincides with another element's name.
+coincides with another element's name. Such names now get a suffix to make
+them unique, as from `make.unique()`, so two elements named `a` appear as `a`
+and `a.1`.
 
 * `median2()` and `median_bounds()` now reject a `na.rm.amount` that is not a
 single whole, non-negative number with a clear message in all cases. A vector
 or `NA` previously failed with an opaque error before the check was reached.
-
-* naidem now requires R 4.1.0 or later: `c()` on factors, which `median_bounds()`
-and `median_table()` rely on to keep factor levels, returned integer codes in
-earlier versions.
 
 ## Documentation
 

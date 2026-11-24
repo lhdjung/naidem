@@ -19,6 +19,7 @@ is_whole_number <- function(x, tolerance = .Machine$double.eps^0.5) {
 # function, like `na.rm.from <- match.arg(na.rm.from)`.
 # -- For efficiency, `decrease_na_amount()` should only be called under very
 # specific conditions, as in `mode_first()` etc.
+# -- Callers must validate `na.rm.amount` with `check_na_rm_amount()` first.
 decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
   # Check for misspecifications of the calling function's arguments:
   if (na.rm) {
@@ -27,7 +28,6 @@ decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
       "`na.rm.amount` only removes some number of them."
     ))
   }
-  check_na_rm_amount(na.rm.amount)
   # Determine the indices of missing values in `x`:
   na_indices <- which(is.na(x))
   # Special rules apply in edge cases:
