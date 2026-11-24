@@ -218,13 +218,13 @@ combine_median_column <- function(values) {
 
 # This takes `data$term` as an argument, where `data` is a data frame returned
 # by `median_table()`. It fills any empty strings by an index number and returns
-# `term` as a factor, which is useful for plots to keep the data in order.
+# `term` as a factor, which is useful for plots to keep the data in order. The
+# levels must be unique, so duplicated names -- including an index number that
+# collides with an existing name -- are made unique with a suffix.
 as_factor_sequence <- function(term) {
-  if (any(term == "")) {
-    index_rows <- as.character(seq_along(term))
-    empty <- term == ""
-    term[empty] <- index_rows[empty]
-  }
+  empty <- term == ""
+  term[empty] <- as.character(seq_along(term))[empty]
+  term <- make.unique(term)
   factor(term, levels = term)
 }
 

@@ -40,6 +40,18 @@ test_that("`near_or_equal()` compares non-numeric data with `==`", {
 })
 
 
+# `as_factor_sequence()` -------------------------------------------------
+
+test_that("`as_factor_sequence()` keeps order and tolerates duplicated names", {
+  expect_equal(levels(as_factor_sequence(c("b", "a"))), c("b", "a"))
+  expect_equal(levels(as_factor_sequence(c("", "a", ""))), c("1", "a", "3"))
+  expect_no_error(as_factor_sequence(c("a", "a")))
+  # An index number filled in for an empty name may collide with a real name:
+  expect_no_error(as_factor_sequence(c("2", "")))
+  expect_no_error(median_plot_errorbar(median_table(list(a = 1:2, a = 3:4))))
+})
+
+
 # `combine_median_column()` ----------------------------------------------
 
 test_that("`combine_median_column()` preserves classes", {

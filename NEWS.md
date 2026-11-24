@@ -37,8 +37,13 @@ report `certainty = TRUE` alongside a `lower` value that differs from `upper`.
 `upper` columns. Dates and factors came out as the raw integers underneath them.
 
 * `median_table()` no longer reports `certainty = TRUE` for an empty element,
-which has no median at all, and no longer fails on `NULL` elements. Its
+which has no median at all, and no longer fails on `NULL` elements, which are
+treated as empty vectors of the same type as the other elements. Its
 `rate_ignored_sum` column is `0` instead of `NaN` for empty elements.
+
+* `median_plot_errorbar()` and the other plot functions no longer fail on
+duplicated element names, or on an unnamed element whose position number
+coincides with another element's name.
 
 * `median2()` and `median_bounds()` now reject a `na.rm.amount` that is not a
 single whole, non-negative number with a clear message in all cases. A vector

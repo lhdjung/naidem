@@ -102,6 +102,15 @@ test_that("`median_table()` handles empty and `NULL` elements", {
   expect_no_error(median_table(list(a = NULL)))
   expect_no_error(median_table(list()))
 
+  # A `NULL` element next to typed ones counts as empty, and it does not strip
+  # the class of the column even when it comes first:
+  dates <- as.Date(c("2020-01-01", "2020-01-05", "2020-01-09"))
+  out_null <- median_table(list(a = NULL, b = dates), even = "low")
+  expect_s3_class(out_null$estimate, "Date")
+  expect_equal(out_null$estimate, as.Date(c(NA, "2020-01-05")))
+  expect_equal(out_null$certainty, c(FALSE, TRUE))
+  expect_equal(median_table(list(a = NULL, b = c(1, 2, 3)))$estimate, c(NA, 2))
+
   out_mixed <- median_table(list(a = numeric(0), b = c(1, 2, 3)))
   expect_equal(out_mixed$certainty, c(FALSE, TRUE))
   expect_equal(out_mixed$estimate, c(NA, 2))

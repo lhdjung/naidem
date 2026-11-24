@@ -72,6 +72,14 @@ median_table <- function(x, even = c("mean", "low", "high"), ...) {
     x <- list(x)
   }
 
+  # A `NULL` element has no type of its own. Treat it as an empty vector of the
+  # same type as the other elements, so that it passes the type check below and
+  # its missing estimate has the right class. (All-`NULL` lists need no help.)
+  is_null <- vapply(x, is.null, logical(1))
+  if (any(is_null) && !all(is_null)) {
+    x[is_null] <- list(x[[which(!is_null)[1L]]][0L])
+  }
+
   # Error if `x` contains both numeric and non-numeric vectors:
   check_types_consistent(x)
 
