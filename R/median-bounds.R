@@ -14,6 +14,8 @@
 #'   applied to `x` itself, so it narrows the bounds; it is not merely passed
 #'   through.
 #' @param even Passed on to [`median2()`].
+#' @param ... Optional further arguments for methods. Not used in the default
+#'   method.
 #'
 #' @details Two edge cases may occur:
 #'
@@ -59,7 +61,8 @@
 median_bounds <- function(
   x,
   na.rm.amount = 0,
-  even = c("mean", "low", "high")
+  even = c("mean", "low", "high"),
+  ...
 ) {
   UseMethod("median_bounds")
 }
@@ -71,7 +74,8 @@ median_bounds <- function(
 median_bounds.default <- function(
   x,
   na.rm.amount = 0,
-  even = c("mean", "low", "high")
+  even = c("mean", "low", "high"),
+  ...
 ) {
   # As in `median2.default()`:
   even <- match.arg(even)

@@ -21,6 +21,9 @@ the estimate but not to the bounds.
 meaningful order, so the median was arbitrary. Ordered factors work as before;
 convert with `as.ordered()` if the order of the levels is meaningful.
 
+* `median_bounds()` now takes `...` like `median2()`, so methods for other
+classes can accept further arguments.
+
 * `median_bounds()` no longer has an `nna` argument, and
 `median_count_tolerable()` no longer has a `needs_prep` argument. Both were
 internal shortcuts for `median_table()` that skipped input checks. They now live
