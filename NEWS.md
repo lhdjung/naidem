@@ -13,7 +13,9 @@ values.
 * Numeric values are now compared with a tolerance that grows with their
 magnitude. A fixed absolute tolerance stopped catching floating-point
 representation error somewhere above `1e8`, so mathematically equal values of a
-large magnitude were treated as different.
+large magnitude were treated as different. The relative part is 8 double
+epsilons, which covers such artifacts while still telling apart distinct
+integers stored as doubles up to a magnitude of about `5e14`.
 
 * `median_bounds()` now applies `na.rm.amount` to its input, which narrows the
 bounds. The argument was previously passed on to `median2()` only after all

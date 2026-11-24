@@ -95,13 +95,16 @@ near_or_equal <- function(x, y, tolerance = .Machine$double.eps^0.5) {
   if (any(finite)) {
     x_finite <- rep_len(x, length(finite))[finite]
     y_finite <- rep_len(y, length(finite))[finite]
-    # 128 double epsilons of relative slack leave room for error accumulated
-    # over a number of arithmetic operations without swallowing differences that
-    # are real. It only exceeds the absolute floor above a magnitude of roughly
-    # 5e5.
+    # 8 double epsilons of relative slack leave room for error accumulated over
+    # a few arithmetic operations (the `0.1 + 0.2` artifact is under 1 epsilon
+    # at every magnitude) without swallowing differences that are real: two
+    # distinct integers stored as doubles are only conflated above about 5e14,
+    # close to where doubles stop representing integers exactly anyway. The
+    # relative part only exceeds the absolute floor above a magnitude of
+    # roughly 1e7.
     tolerance_effective <- pmax(
       tolerance,
-      128 * .Machine$double.eps * pmax(abs(x_finite), abs(y_finite))
+      8 * .Machine$double.eps * pmax(abs(x_finite), abs(y_finite))
     )
     out[finite] <- out[finite] |
       (abs(x_finite - y_finite) < tolerance_effective)

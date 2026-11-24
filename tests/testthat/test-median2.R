@@ -95,4 +95,7 @@ test_that("`median2()` compares large values with a scaled tolerance", {
   # Values that really do differ are still kept apart:
   expect_equal(median2(c(1e12, 1e12 + 1000, 1e12 + 2000, NA)), NA_real_)
   expect_equal(median2(c(1e9, 1e9 + 1, 1e9 + 2, NA)), NA_real_)
+  # Distinct integers stored as doubles are exact, so they are never artifacts:
+  expect_equal(median2(c(1e14, 1e14 + 1, 1e14 + 2, NA)), NA_real_)
+  expect_equal(median2(1.7e15 + c(0, 40, 80, NA)), NA_real_)
 })
