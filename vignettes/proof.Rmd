@@ -14,7 +14,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-This proof begins with the algorithm for odd lengths and then extends it to the one for even lenghts.
+This proof begins with the algorithm for odd lengths and then extends it to the one for even lengths.
 
 Each partial algorithm only contains two steps that need to be proven; all other steps are merely definitional. See [*Implementing the algorithm*](https://lhdjung.github.io/naidem/articles/algorithm.html), which also contains all definitions used here except for `is_missing(a)`. This predicate tests whether the scalar (length 1) value `a` is missing.
 
@@ -45,7 +45,7 @@ all_known_values_less := sorted_known[length(sorted_known) - 1] < sorted_na[0]
 all_missing_values_less := sorted_na[length(sorted_na) - 1] < sorted_known[0]
 ```
 
-### Proof of step 3
+### Proof of step 5
 
 If there are more missing than known values, the true order of `x` might be such that one of the missings is the median. Even if not, however, there would be no way to know from such data.
 
@@ -56,7 +56,7 @@ if nna > half:
         is_missing(x[half])
 ```
 
-### Proof of step 5
+### Proof of step 6
 
 Consider two extreme cases:
 
@@ -132,7 +132,7 @@ The target quantity is the mean of these two midpoints:
 (x[half_1] + x[half_2]) / 2
 ```
 
-### Proof of step 4
+### Proof of step 5
 
 If at least half of the `x` values are missing, this might include `half_1` or `half_2`. Either has to be missing, again assuming that the sequences of known and missing values don't alternate. We can't rule this out, so it's unknown whether it's the case. Since it is unknown whether at least one of `half_1` and `half_2` is missing, it is not possible to determine both of them. Therefore, the median is unknown as well, since `half_1` and `half_2` jointly form the basis for computing it.
 

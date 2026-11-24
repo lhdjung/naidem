@@ -82,8 +82,7 @@ If a new method is necessary, please make sure it deals with missing values
 like the default method does. See
 \href{https://lhdjung.github.io/naidem/articles/algorithm.html}{\emph{Implementing
 the algorithm}} for further details.
-
-Two points about the missing-value case are worth knowing:
+\subsection{Missing-value case}{
 \itemize{
 \item \code{even} makes no difference there. Whenever the median of a vector with
 missing values can be determined at all, the two central values of the
@@ -98,6 +97,7 @@ floating-point arithmetic, such as \code{0.1 + 0.2 != 0.3}, do not make a
 determinate median look uncertain. As a consequence, values that differ by
 less than that tolerance count as equal even if they genuinely differ. See
 the vignette linked above for details.
+}
 }
 }
 \examples{

@@ -23,7 +23,7 @@
 #' - Red bars show the share of missing values that had to be ignored as a share
 #'   of all missing values.
 #' - Blue bars show the same but as a share of *all* values, missing or not.
-#'   They cover part of the blue bars; both types of bars start at zero.
+#'   They cover part of the red bars; both types of bars start at zero.
 #' - The y-axis is fixed between 0 and 1 for a consistent display of
 #'   proportions.
 #' - Samples without any bar do not require ignoring any `NA`s, so the median is
