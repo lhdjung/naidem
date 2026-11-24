@@ -159,3 +159,42 @@ test_that("`median_table()` rejects missing-value arguments in `...`", {
   expect_error(median_table(c(1, 2, NA), na.rm = TRUE), "na.rm")
   expect_no_error(median_table(c(1, 2, NA), even = "low"))
 })
+
+# An empty column read by `read.csv()` is logical, which used to count as
+# mixing numeric and non-numeric data.
+test_that("`median_table()` accepts vectors of only `NA`s next to typed ones", {
+  out_df <- median_table(data.frame(a = c(1, 2, 3), b = c(NA, NA, NA)))
+  expect_type(out_df$estimate, "double")
+  expect_equal(out_df$estimate, c(2, NA))
+  expect_equal(out_df$na_total, c(0L, 3L))
+  expect_equal(out_df$sum_total, c(3L, 3L))
+  expect_equal(out_df$certainty, c(TRUE, FALSE))
+
+  dates <- as.Date(c("2020-01-01", "2020-01-05", "2020-01-09"))
+  out_dates <- median_table(list(a = c(NA, NA), b = dates), even = "low")
+  expect_s3_class(out_dates$estimate, "Date")
+  expect_equal(out_dates$estimate, as.Date(c(NA, "2020-01-05")))
+
+  expect_no_error(median_table(list(c(NA, NA), NA)))
+})
+
+# Dates and date-times are both stored as doubles, so `c()` used to silently
+# convert the date-time medians into dates, shifted by the time zone.
+test_that("`median_table()` rejects non-numeric vectors of different classes", {
+  dates <- as.Date("2020-01-01") + 0:2
+  times <- as.POSIXct("2020-01-01", tz = "UTC") + 0:2
+  expect_error(median_table(list(dates, times), even = "low"), "classes")
+  expect_error(
+    median_table(list(letters, ordered(letters)), even = "low"),
+    "classes"
+  )
+  expect_error(median_table(list(1:3, dates), even = "low"), "numeric")
+  expect_no_error(median_table(list(times, times + 10), even = "low"))
+})
+
+test_that("missing-value arguments can't reach `median2()` in other ways", {
+  # By partial matching:
+  expect_error(median_table(c(1, 2, NA), na.rm.amoun = 1), "na.rm.amoun")
+  # By position:
+  expect_error(median_table(c(1, 2, NA), "mean", TRUE), "named")
+})

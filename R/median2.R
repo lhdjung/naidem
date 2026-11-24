@@ -11,7 +11,8 @@
 #'   `even = "low"` and `even = "high"`. This option doesn't exist in
 #'   `median()`. It avoids "computing the mean" of the two central values of
 #'   sorted vectors with an even length when no such operation is possible,
-#'   e.g., with strings.
+#'   e.g., with strings. Logical vectors of only `NA`s are exempt: they have no
+#'   known values to average, so the result is simply `NA`, as in `median()`.
 #'   - The return type is always double if the input vector is numeric (i.e.,
 #'   double or integer). This is consistent and predictable, regardless of the
 #'   length being even or odd.
@@ -120,8 +121,8 @@ median2.default <- function(
   even = c("mean", "low", "high"),
   ...
 ) {
-  na.rm.from <- match.arg(na.rm.from)
-  even <- match.arg(even)
+  na.rm.from <- rlang::arg_match(na.rm.from)
+  even <- rlang::arg_match(even)
   x_is_numeric <- is.numeric(x)
   if (is.data.frame(x)) {
     stop("need numeric data or similar")

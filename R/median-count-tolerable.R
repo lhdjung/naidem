@@ -4,8 +4,8 @@
 #'   that can be preserved while determining the median. The point is to retain
 #'   as many data points as possible, instead of simply ignoring all `NA`s.
 #'
-#'   This is only based on the number of known values, not any `NA`s there might
-#'   be.
+#'   The result only depends on the known values themselves (in particular, on
+#'   how many of them tie at the center), not on how many `NA`s there are.
 #'
 #'   It is used within [`median_table()`] to determine how many missing values
 #'   need to be ignored.
@@ -45,37 +45,44 @@ median_count_tolerable <- function(x) {
 # This is required but not checked.
 median_count_tolerable_impl <- function(x) {
   n_known <- length(x)
-  # In case all values are missing, none of them are tolerable. This is
-  # recursive: remove one, and the median is still unknown.
-  if (n_known == 0L) {
+
+  # With fewer than two known values, even a single `NA` makes the median
+  # unknown. (If all values are missing, none of them are tolerable.)
+  if (n_known < 2L) {
     return(0L)
   }
-  # Count upward from zero: `k + 1` missing values are tolerable if `median2()`
+
+  # For every candidate number of missing values, check whether `median2()`
   # would still determine the median with that many of them present. The test
-  # below is exactly the one in `median2()` -- the guard against too many
-  # missing values, then the offset comparison of the central value(s). Reusing
-  # it, instead of a shortcut such as counting equal neighbors outward from the
+  # is exactly the one in `median2()` -- the guard against too many missing
+  # values, then the offset comparison of the central value(s). Reusing it,
+  # instead of a shortcut such as counting equal neighbors outward from the
   # center, is what guarantees that this function and `median2()` agree about
   # every input: the tolerance in `near_or_equal()` is not transitive, so two
   # values each within tolerance of the center may not be within tolerance of
   # each other, and a shortcut would count them where `median2()` does not.
   #
-  # Every `k` below the value returned is tolerable as well, so the return value
-  # is a threshold and not just a maximum. This is what allows `median_table()`
-  # to subtract it from the number of missing values.
-  k <- 0L
-  repeat {
-    n <- n_known + k + 1L
-    half <- if (n %% 2L == 1L) {
-      (n + 1L) %/% 2L
-    } else {
-      (n + 1L:2L) %/% 2L
-    }
-    determinate <- !any(k + 1L >= half) &&
-      isTRUE(all(near_or_equal(x[half - (k + 1L)], x[half])))
-    if (!determinate) {
-      return(k)
-    }
-    k <- k + 1L
+  # The guard fails from `n_known` missing values on, so only fewer than that
+  # are candidates. Below that, every central index minus the number of missing
+  # values is at least 1, so all indices below are valid.
+  nna_candidates <- seq_len(n_known - 1L)
+  n_total <- n_known + nna_candidates
+
+  # Lower and upper central index; they are the same if `n_total` is odd:
+  index_central_low <- (n_total + 1L) %/% 2L
+  index_central_high <- (n_total + 2L) %/% 2L
+  is_determinate <-
+    near_or_equal(x[index_central_low - nna_candidates], x[index_central_low]) &
+    near_or_equal(x[index_central_high - nna_candidates], x[index_central_high])
+
+  # The return value is the number of candidates that pass before the first one
+  # fails, so every count below it is tolerable as well: it is a threshold and
+  # not just a maximum. This is what allows `median_table()` to subtract it
+  # from the number of missing values.
+  first_failure <- match(FALSE, is_determinate)
+  if (is.na(first_failure)) {
+    return(n_known - 1L)
   }
+
+  first_failure - 1L
 }

@@ -8,7 +8,10 @@ median_table(x, even = c("mean", "low", "high"), ...)
 }
 \arguments{
 \item{x}{Vector or list of vectors. Each vector needs to be numeric or
-similar. Note that data frames are lists, so \code{x} can be a data frame.}
+similar. Note that data frames are lists, so \code{x} can be a data frame. All
+non-numeric vectors must have the same class. Vectors of only \code{NA}s, such
+as empty columns, are treated as missing values of the same class as the
+other vectors.}
 
 \item{even}{Passed on to \code{\link[=median2]{median2()}}.}
 

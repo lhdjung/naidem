@@ -5,7 +5,7 @@ Authors@R: c(
     person("Lukas", "Jung", email = "jung-lukas@gmx.net", role = c("aut", "cre")),
     person("R Core Team", comment = "some code and documentation was copied", role = "ctb")
   )
-Description: Provide alternatives to 'median()' methods
+Description: Provides alternatives to median() methods
              to check if the median can be determined even
              if some values are missing. See Franzese and Iuliano (2019)
              <doi:10.1016/B978-0-12-809633-8.20354-3> for general information.

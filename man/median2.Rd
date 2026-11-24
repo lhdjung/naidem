@@ -68,7 +68,8 @@ order. \code{median()} rejects all factors, but ordered ones are allowed here.
 \code{even = "low"} and \code{even = "high"}. This option doesn't exist in
 \code{median()}. It avoids "computing the mean" of the two central values of
 sorted vectors with an even length when no such operation is possible,
-e.g., with strings.
+e.g., with strings. Logical vectors of only \code{NA}s are exempt: they have no
+known values to average, so the result is simply \code{NA}, as in \code{median()}.
 \item The return type is always double if the input vector is numeric (i.e.,
 double or integer). This is consistent and predictable, regardless of the
 length being even or odd.

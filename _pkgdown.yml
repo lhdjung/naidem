@@ -24,5 +24,6 @@ reference:
   - median_count_tolerable
 - title: Visualization
 - contents:
+  - median_print
   - median-plot-estimate
   - median_plot_col

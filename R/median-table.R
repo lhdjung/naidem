@@ -12,7 +12,10 @@
 #'   vectors. It will then compute the median of each element.
 #'
 #' @param x Vector or list of vectors. Each vector needs to be numeric or
-#'   similar. Note that data frames are lists, so `x` can be a data frame.
+#'   similar. Note that data frames are lists, so `x` can be a data frame. All
+#'   non-numeric vectors must have the same class. Vectors of only `NA`s, such
+#'   as empty columns, are treated as missing values of the same class as the
+#'   other vectors.
 #' @param even Passed on to [`median2()`].
 #' @param ... Optional further arguments for [`median2()`] methods. Not used in
 #'   its default method. The missing-value arguments of [`median2()`] are not
@@ -65,12 +68,26 @@
 #' median_table(iris[1:4])
 
 median_table <- function(x, even = c("mean", "low", "high"), ...) {
-  even <- match.arg(even)
+  even <- rlang::arg_match(even)
 
   # `median_table()` decides itself how many `NA`s to ignore, and the bounds and
   # the tolerable count never see `...`, so these arguments would be silently
-  # ignored or, at best, inconsistently applied.
-  dots_na <- intersect(...names(), c("na.rm", "na.rm.amount", "na.rm.from"))
+  # ignored or, at best, inconsistently applied. An unnamed argument could
+  # reach them by position, and an abbreviated name by partial matching, so
+  # both are caught here as well.
+  # (`names2()` returns `""` for unnamed arguments, never `NULL`.)
+  dots_names <- rlang::names2(list(...))
+  if (any(dots_names == "")) {
+    cli::cli_abort(c(
+      "Arguments in `...` must be named.",
+      "i" = "They are passed on to `median2()`."
+    ))
+  }
+
+  na_arg_names <- c("na.rm", "na.rm.amount", "na.rm.from")
+  dots_na_matches <- dots_names |>
+    pmatch(na_arg_names, duplicates.ok = TRUE)
+  dots_na <- dots_names[!is.na(dots_na_matches)]
   if (length(dots_na)) {
     cli::cli_abort(c(
       "{.arg {dots_na}} can't be used in `median_table()`.",
@@ -84,12 +101,22 @@ median_table <- function(x, even = c("mean", "low", "high"), ...) {
     x <- list(x)
   }
 
-  # A `NULL` element has no type of its own. Treat it as an empty vector of the
-  # same type as the other elements, so that it passes the type check below and
-  # its missing estimate has the right class. (All-`NULL` lists need no help.)
-  is_null <- vapply(x, is.null, logical(1))
-  if (any(is_null) && !all(is_null)) {
-    x[is_null] <- list(x[[which(!is_null)[1L]]][0L])
+  # A `NULL` element has no type of its own, and neither does a logical vector
+  # of only `NA`s, such as an empty column read by `read.csv()`: its type is
+  # just R's default for `NA`. Convert such elements to `NA`s of the same class
+  # as the other elements, keeping their length, so that they pass the type
+  # check below and their missing estimates have the right class. (Lists made
+  # up entirely of such elements need no help.)
+  is_untyped <- x |>
+    vapply(
+      \(element) is.null(element) || is_logical_na_only(element),
+      logical(1)
+    )
+  if (any(is_untyped) && !all(is_untyped)) {
+    index_typed <- match(FALSE, is_untyped)
+    na_typed <- x[[index_typed]][NA_integer_]
+    x[is_untyped] <- x[is_untyped] |>
+      lapply(\(element) rep(na_typed, length(element)))
   }
 
   # Error if `x` contains both numeric and non-numeric vectors:

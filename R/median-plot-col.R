@@ -62,18 +62,16 @@
 #' # See visual guide above
 #' median_plot_col(data)
 
-
 median_plot_col <- function(
-    data,
-    bar_alpha = 0.8,
-    bar_color_na = "#F77774",
-    bar_color_all = "#747DF7",
-    ring_color = "black",
-    ring_size = 8,
-    show_ring = TRUE,
-    show_legend = TRUE
-  ) {
-
+  data,
+  bar_alpha = 0.8,
+  bar_color_na = "#F77774",
+  bar_color_all = "#747DF7",
+  ring_color = "black",
+  ring_size = 8,
+  show_ring = TRUE,
+  show_legend = TRUE
+) {
   if (!inherits(data, "median_table")) {
     stop("needs output of `median_table()`.")
   }
@@ -96,7 +94,7 @@ median_plot_col <- function(
       ),
       category = c(
         rep("sum", nrow_data),
-        rep("na",  nrow_data)
+        rep("na", nrow_data)
       )
     ),
     nrow = 2L * nrow_data,
@@ -112,13 +110,12 @@ median_plot_col <- function(
     "right"
   }
 
-
   # Build the stacked bar chart
   ggplot2::ggplot(
     data = data_stacked,
     mapping = ggplot2::aes(
-      x    = .data$term,
-      y    = .data$value,
+      x = .data$term,
+      y = .data$value,
       fill = .data$category
     )
   ) +
@@ -131,7 +128,7 @@ median_plot_col <- function(
       ggplot2::aes(y = .data$value),
       shape = 1,
       color = ring_color,
-      size  = ring_size,
+      size = ring_size,
       show.legend = FALSE,
       data = if (show_ring) {
         data_stacked[data_stacked$certainty, ]
@@ -146,7 +143,7 @@ median_plot_col <- function(
       labels = c("NAs", "All values"),
       values = c(
         sum = bar_color_all,
-        na  = bar_color_na
+        na = bar_color_na
       )
     ) +
 
@@ -164,5 +161,4 @@ median_plot_col <- function(
       x = "Sample",
       y = "Share of ignored missing values"
     )
-
 }

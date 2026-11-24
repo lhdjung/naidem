@@ -124,5 +124,19 @@ test_that("unordered factors are an error, ordered ones are not", {
   expect_error(median_bounds(factor(c(1:5, NA)), even = "low"), msg)
   expect_error(median_count_tolerable(factor(c(1, 1, NA))), msg)
   expect_error(median_table(list(factor(1:3)), even = "low"), msg)
-  expect_equal(median2(ordered(c(1, 2, 2, 2, NA)), even = "low"), ordered(2, levels = 1:2))
+  expect_equal(
+    median2(ordered(c(1, 2, 2, 2, NA)), even = "low"),
+    ordered(2, levels = 1:2)
+  )
+})
+
+# Vectors of only `NA`s are logical by default, but they have no known values
+# to average, so `even = "mean"` must not be an error for them.
+test_that("logical vectors of only `NA`s have an unknown median", {
+  expect_identical(median2(NA), NA)
+  expect_identical(median2(c(NA, NA)), NA)
+  expect_identical(median2(logical(0)), NA)
+  expect_identical(median_bounds(c(NA, NA)), c(NA, NA))
+  # Known logical values still require `even = "low"` or `even = "high"`:
+  expect_error(median2(c(TRUE, NA)), "even")
 })

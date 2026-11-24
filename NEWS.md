@@ -2,11 +2,19 @@
 
 * Currently under development.
 
+## New features
+
+* New `median_print()` shows in the console why the median of a vector with
+missing values is known or unknown. It prints the sorted vector with all `NA`s
+at the start and at the end, the two most extreme cases, and draws a box around
+the central values. If color is available, it also shades every known value
+that the missing values could shift into the center.
+
 ## Breaking changes
 
-* naidem now requires R 4.1.0 or later: `c()` on factors, which `median_bounds()`
-and `median_table()` rely on to keep factor levels, returned integer codes in
-earlier versions.
+* naidem now requires R 4.1.0 or later: `c()` on factors, which
+`median_bounds()` and `median_table()` rely on to keep factor levels, returned
+integer codes in earlier versions.
 
 * naidem now requires ggplot2 3.4.0 or later, which introduced the `linewidth`
 aesthetic. This removes a compatibility shim that modified ggplot2 layers in
@@ -33,7 +41,27 @@ in internal functions.
 the random number generator but could never change the result, because the
 median only depends on how many values are missing, not on where they are.
 
+* `median_table()` now throws an error if an argument in `...` is unnamed, or
+if its name is an abbreviation of `na.rm`, `na.rm.amount`, or `na.rm.from`.
+Such arguments reached `median2()` by position or by partial matching, which
+applied them to the estimate but not to the bounds.
+
+* `median_table()` now throws an error if non-numeric vectors in `x` have
+different classes, such as dates and date-times. It previously only compared
+their types, so `c()` silently converted date-time medians into dates, which
+could also shift them by a day.
+
 ## Bug fixes
+
+* `median2()` and `median_bounds()` no longer throw an error for logical
+vectors of only `NA`s under the default `even = "mean"`. They now return `NA`,
+as `median()` does. Likewise, `median_table()` no longer fails on data frames
+with an empty column, which `read.csv()` reads as logical; such vectors are
+treated as missing values of the same class as the other elements.
+
+* `median_count_tolerable()` and `median_table()` are much faster for data with
+many tied values around the median, such as Likert-scale responses. The count
+is now computed in a single vectorized step instead of a loop.
 
 * `median2()` no longer returns `NA` for distributions of infinite values with a
 determinate median, such as `c(Inf, Inf, Inf, NA)`. The comparison behind the
@@ -88,9 +116,9 @@ or `NA` previously failed with an opaque error before the check was reached.
 * `median_table()` no longer reports an `estimate` that differs from `lower` and
 `upper` when `certainty` is `TRUE`. The estimate was the median of the known
 values alone, which the floating-point tolerance can set apart from the central
-value that determines the bounds, as in `c(1, 1 + 4 * .Machine$double.eps, NA)`. It is now the
-median of the known values together with the missing values that did not need
-to be ignored.
+value that determines the bounds, as in
+`c(1, 1 + 4 * .Machine$double.eps, NA)`. It is now the median of the known
+values together with the missing values that did not need to be ignored.
 
 * `median_plot_errorbar()` and `median_plot_pointrange()` now throw an error for
 medians of strings, factors, or logicals. Unbounded medians are drawn up to

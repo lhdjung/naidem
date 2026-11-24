@@ -1,4 +1,3 @@
-
 test_that("`median_count_tolerable()` returns correct values for odd length", {
   expect_equal(median_count_tolerable(1), 0L)
   expect_equal(median_count_tolerable(c(1, 1, NA)), 1L)
@@ -38,4 +37,10 @@ test_that("`median_count_tolerable()` agrees with `median2()` under tolerance", 
 test_that("`median_count_tolerable()` handles non-numeric data correctly", {
   expect_equal(median_count_tolerable(c("a", "b", "b", "b")), 1L)
   expect_equal(median_count_tolerable(c("a", "b", "b")), 0L)
+})
+
+test_that("`median_count_tolerable()` handles long runs of ties", {
+  expect_equal(median_count_tolerable(rep(1, 1000)), 999L)
+  expect_equal(median_count_tolerable(c(rep(1, 10), rep(2, 10))), 0L)
+  expect_equal(median_count_tolerable(c(1, rep(2, 10), 3)), 9L)
 })

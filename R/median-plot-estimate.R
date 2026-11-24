@@ -70,16 +70,14 @@
 #' # Very similar but simpler plot:
 #' median_plot_pointrange(data)
 
-
 median_plot_errorbar <- function(
-    data,
-    point_color = line_color,
-    point_size = 2,
-    line_color = "black",
-    line_width = 0.5,
-    bar_width = 0.9
-  ) {
-
+  data,
+  point_color = line_color,
+  point_size = 2,
+  line_color = "black",
+  line_width = 0.5,
+  bar_width = 0.9
+) {
   if (!inherits(data, "median_table")) {
     stop("needs output of `median_table()`.")
   }
@@ -102,7 +100,6 @@ median_plot_errorbar <- function(
     linewidth = line_width
   )
 
-
   # Build the plot
   ggplot2::ggplot(
     data,
@@ -119,16 +116,16 @@ median_plot_errorbar <- function(
     # Point estimate
     ggplot2::geom_point(
       shape = ifelse(range_is_inf, 11, 19),
-      size  = ifelse(range_is_inf, point_size + 1, point_size),
+      size = ifelse(range_is_inf, point_size + 1, point_size),
       color = point_color
     ) +
 
     # "Ring of certainty"
     ggplot2::geom_point(
       shape = 1,
-      size  = point_size + 3,
+      size = point_size + 3,
       color = point_color,
-      data  = data[data$certainty, ]
+      data = data[data$certainty, ]
     ) +
 
     # All the rest
@@ -140,7 +137,6 @@ median_plot_errorbar <- function(
       x = "Sample",
       y = "Median estimate"
     )
-
 }
 
 
@@ -148,13 +144,12 @@ median_plot_errorbar <- function(
 #' @export
 
 median_plot_pointrange <- function(
-    data,
-    point_color = line_color,
-    point_size = 2,
-    line_color = "black",
-    line_width = 0.5
-  ) {
-
+  data,
+  point_color = line_color,
+  point_size = 2,
+  line_color = "black",
+  line_width = 0.5
+) {
   if (!inherits(data, "median_table")) {
     stop("needs output of `median_table()`.")
   }
@@ -176,11 +171,10 @@ median_plot_pointrange <- function(
     # `geom_pointrange()` draws its point 4 times as large as `size` (its fixed
     # `fatten` factor, deprecated as an argument in ggplot2 4.0.0), so this
     # scales the point to 0.75 times the requested size, as before.
-    size  = ifelse(range_is_inf, point_size + 2, point_size) * 0.75 / 4,
+    size = ifelse(range_is_inf, point_size + 2, point_size) * 0.75 / 4,
     color = line_color,
     linewidth = line_width
   )
-
 
   # Build the plot
   ggplot2::ggplot(
@@ -198,9 +192,9 @@ median_plot_pointrange <- function(
     # "Ring of certainty"
     ggplot2::geom_point(
       shape = 1,
-      size  = point_size + 3.5,
+      size = point_size + 3.5,
       color = point_color,
-      data  = data[data$certainty, ]
+      data = data[data$certainty, ]
     ) +
 
     # All the rest
@@ -212,6 +206,4 @@ median_plot_pointrange <- function(
       x = "Sample",
       y = "Median estimate"
     )
-
 }
-

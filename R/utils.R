@@ -12,14 +12,13 @@ is_whole_number <- function(x, tolerance = .Machine$double.eps^0.5) {
 }
 
 
-# This helper handles the `na.rm.amount` argument in the proper mode functions:
-# `mode_first()`, `mode_all()`, and `mode_single()`. It removes a number of
-# missing values from `x` equal to `na.rm.amount`, then returns `x`. Notes:
+# This helper handles the `na.rm.amount` argument in `median2()` and
+# `median_bounds()`. It removes a number of missing values from `x` equal to
+# `na.rm.amount`, then returns `x`. Notes:
 # -- The specification of `na.rm.from` should be checked by the calling
-# function, like `na.rm.from <- match.arg(na.rm.from)`.
-# -- For efficiency, `decrease_na_amount()` should only be called under very
-# specific conditions, as in `mode_first()` etc.
-# -- Callers must validate `na.rm.amount` with `check_na_rm_amount()` first.
+# function, like `na.rm.from <- rlang::arg_match(na.rm.from)`.
+# -- Callers must validate `na.rm.amount` with `check_na_rm_amount()` first,
+# and only call this function if `na.rm.amount` is not zero.
 decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
   # Check for misspecifications of the calling function's arguments:
   if (na.rm) {
@@ -48,10 +47,6 @@ decrease_na_amount <- function(x, na.rm, na.rm.amount, na.rm.from = "first") {
     "first" = utils::head(na_indices, na.rm.amount),
     "last" = utils::tail(na_indices, na.rm.amount)
   )
-  # If no `NA`s are to be ignored, `x` should be returned as it is:
-  if (length(na_indices_ignored) == 0L) {
-    return(x)
-  }
   # Return `x`, excluding the values in question:
   x[-na_indices_ignored]
 }
@@ -135,7 +130,10 @@ get_type_classes <- function() {
 # needs to explicitly choose the lower or the higher central value when taking
 # the median of non-numeric vectors, including logicals.
 error_non_numeric_mean <- function(x) {
-  if (is.null(x)) {
+  # With no known values, there is nothing to average, so the median is simply
+  # unknown. This matters for vectors of only `NA`s, which are logical by
+  # default: `median(NA)` returns `NA`, and so should `median2(NA)`.
+  if (is.null(x) || is_logical_na_only(x)) {
     return(invisible(NULL))
   }
   # Date and factor are classes, not types, so they need special treatment when
@@ -233,9 +231,19 @@ check_continuous_estimate <- function(data) {
 }
 
 
-# Error if `x` contains both numeric and non-numeric vectors. If not caught by
-# such a check, this could lead to all kinds of automatic, silent coercion bugs.
-# Copied from an MIT-licensed repo:
+# Is `x` a logical vector of only `NA`s, such as an empty column read by
+# `read.csv()`? Such a vector holds no known values, so its type is just R's
+# default for `NA`, not a property of the data. Zero-length logical vectors
+# count as well.
+is_logical_na_only <- function(x) {
+  is.logical(x) && all(is.na(x))
+}
+
+
+# Error if `x` contains both numeric and non-numeric vectors, or non-numeric
+# vectors of different classes. If not caught by such a check, this could lead
+# to all kinds of automatic, silent coercion bugs. Adapted from an MIT-licensed
+# repo:
 # https://github.com/lhdjung/moder/blob/59490e3eb585dff83584810b4ca5c759a55adb45/R/utils.R
 check_types_consistent <- function(x) {
   x_is_numeric <- vapply(x, is.numeric, logical(1))
@@ -244,76 +252,43 @@ check_types_consistent <- function(x) {
     return(invisible(NULL))
   }
 
-  types <- vapply(x, typeof, character(1))
+  # Compare classes, not types: dates, date-times, and factors are all stored
+  # as doubles or integers, and `c()` would silently convert one into another
+  # when `median_table()` combines the medians into a column. For example, a
+  # date-time would become a date, possibly shifted by a day.
+  classes <- x |>
+    vapply(\(element) class(element)[1L], character(1))
 
-  # Given that not all elements are numeric, no element can be numeric or there
-  # will be coercion bugs and incompatible scales. Similarly, all elements must
-  # have the same (non-numeric) type.
-  some_are_numeric <- any(x_is_numeric)
-  some_are_unequal <- !all(types == types[1])
-
-  if (!any(some_are_numeric, some_are_unequal)) {
-    return(invisible(NULL))
-  }
-
-  # Demonstrate my knowledge that factor and date are not, in fact, types
-  info_type <- NULL
-  type_classes <- get_type_classes()
-
-  # Record the presence of any type-like class (date, factor) and replace the
-  # corresponding type by that class. With a factor, for example, the misleading
-  # "integer" is replaced by "factor".
-  for (tc in type_classes) {
-    for (i in seq_along(x)) {
-      if (inherits(x[[i]], tc)) {
-        info_type <- c(info_type, tc)
-        types[i] <- tc
-      }
-    }
-  }
-
-  # First type that is different from the very first type
-  index_type_diff1 <- which(types != types[1])[1]
-  type_diff1 <- types[index_type_diff1]
-
-  # Tell the user that dates and factors are effectively types of their own
-  msg_type <- if (is.null(info_type)) {
-    NULL
-  } else {
-    type_types <- if (length(info_type) == 1) "a type" else "types"
-    info_type <- paste(info_type, collapse = " and ")
-    paste("Pragmatically counting", info_type, "as", type_types, "here.")
-  }
-
-  # Some numeric, though not all: mixing types not allowed
-  if (some_are_numeric) {
-    numeric1 <- which(x_is_numeric)[1]
-    non_numeric_1 <- which(!x_is_numeric)[1]
-    numeric1_type <- types[numeric1]
-    non_numeric1_type <- types[non_numeric_1]
+  # Some numeric, though not all: mixing them is not allowed
+  if (any(x_is_numeric)) {
+    index_numeric <- which(x_is_numeric)[1L]
+    index_non_numeric <- which(!x_is_numeric)[1L]
+    class_numeric <- classes[index_numeric]
+    class_non_numeric <- classes[index_non_numeric]
     cli::cli_abort(
       message = c(
         "Mixing numeric and non-numeric data is not allowed.",
-        "x" = "Numeric type: {numeric1_type} (index {numeric1})",
-        "x" = "Non-numeric type: {non_numeric1_type} (index {non_numeric_1})",
-        "i" = msg_type
+        "x" = "Numeric class: {class_numeric} (index {index_numeric})",
+        "x" = "Non-numeric class: {class_non_numeric} (index {index_non_numeric})"
       ),
       call = rlang::caller_call()
     )
   }
 
-  # No numeric, but different non-numeric types: mixing types not allowed.
-  # Currently, the condition is necessarily true at this point, but that may
-  # change with further conditions; hence the explicit check.
-  if (some_are_unequal) {
+  # No numeric elements, but different non-numeric classes: mixing them is not
+  # allowed either
+  index_different <- match(TRUE, classes != classes[1L])
+  if (!is.na(index_different)) {
+    class_different <- classes[index_different]
     cli::cli_abort(
       message = c(
-        "Mixing different types of non-numeric data is not allowed.",
-        "x" = "Contains type {types[1]} (index 1).",
-        "x" = "But also type {type_diff1} (index {index_type_diff1}).",
-        "i" = msg_type
+        "Mixing different classes of non-numeric data is not allowed.",
+        "x" = "Contains class {classes[1L]} (index 1).",
+        "x" = "But also class {class_different} (index {index_different})."
       ),
       call = rlang::caller_call()
     )
   }
+
+  invisible(NULL)
 }

@@ -78,7 +78,7 @@ median_bounds.default <- function(
   ...
 ) {
   # As in `median2.default()`:
-  even <- match.arg(even)
+  even <- rlang::arg_match(even)
   error_unordered_factor(x)
   # This is also checked in `median2()`. It is only needed because one early
   # return in `median_bounds_impl()` would otherwise make it possible that a
@@ -105,7 +105,7 @@ median_bounds.default <- function(
 # are not checked:
 # -- `x` has no `NA`s and is sorted.
 # -- `nna` is the number of `NA`s that were removed from `x`.
-# -- `even` is a single string, as resolved by `match.arg()`.
+# -- `even` is a single string, as resolved by `rlang::arg_match()`.
 median_bounds_impl <- function(x, nna, even) {
   x_is_numeric <- is.numeric(x)
   n <- length(x) + nna

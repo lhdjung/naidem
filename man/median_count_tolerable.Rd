@@ -17,8 +17,8 @@ Integer (length 1). Never \code{NA}, never negative.
 that can be preserved while determining the median. The point is to retain
 as many data points as possible, instead of simply ignoring all \code{NA}s.
 
-This is only based on the number of known values, not any \code{NA}s there might
-be.
+The result only depends on the known values themselves (in particular, on
+how many of them tie at the center), not on how many \code{NA}s there are.
 
 It is used within \code{\link[=median_table]{median_table()}} to determine how many missing values
 need to be ignored.
