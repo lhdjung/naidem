@@ -8,3 +8,5 @@
 ^pkgdown$
 ^\.github$
 ^math-assessment\.md$
+^man/figures/logo\.R$
+^man/figures/logo-large\.png$
