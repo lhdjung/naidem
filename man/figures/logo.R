@@ -18,7 +18,7 @@ stopifnot(family %in% systemfonts::system_fonts()$family)
 font <- systemfonts::match_fonts(family)
 
 night <- "#1b2233"
-border <- "#11161f"
+border <- "#5b7fb5"
 cream <- "#f3ead8"
 shade <- "#ffe08a" # median_print()'s shading
 red <- "#f0605d"
@@ -75,7 +75,7 @@ letters <- split(strsplit("naidem", "")[[1]], rep(1:2, each = 3))
 # border. The cells are taller than wide, and the rows stand a little further
 # apart than the columns.
 pitch <- 69
-cell <- 60
+cell <- 57
 height <- 100
 pitch_y <- height + pitch - cell + 5
 cx <- 260 + (seq_len(n) - central) * pitch
@@ -130,15 +130,16 @@ row <- function(r) {
   )
 }
 
-# The box around the central column, as median_print() draws it
+# The box around the central column, as median_print() draws it. It runs midway
+# between the shaded cells inside it and the outlined ones beside it.
 box <- sprintf(
   paste(
     '<rect x="%.1f" y="%.1f" width="%g" height="%g" rx="4" fill="none"',
     'stroke="%s" stroke-width="5"/>'
   ),
-  260 - pitch / 2 - 1,
+  260 - pitch / 2 + 1,
   300 - pitch_y - 8,
-  pitch + 2,
+  pitch - 2,
   2 * pitch_y + 16,
   cream
 )
