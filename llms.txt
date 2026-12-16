@@ -1,4 +1,4 @@
-# Median with missing values analysis
+# naidem
 
 The goal of naidem is to compute the median in a way that handles
 missing values properly: checking whether `NA`s render the median
